@@ -1,0 +1,15 @@
+{
+  "network": "testnet",
+  "chainId": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "moduleRef": "a8f30d115f6ee658397adc447fce85facb9cc9b09c785fe6204da1bdb389b16b",
+  "moduleSha256": "a8f30d115f6ee658397adc447fce85facb9cc9b09c785fe6204da1bdb389b16b",
+  "contractIndex": 13116,
+  "contractSubindex": 0,
+  "contractAddress": "<13116,0>",
+  "admin": "44Rt6Ck5ZtvHdDdjY3sH5kz2FbkxYrCWPmhaBMXY1pf9yrbegE",
+  "agent": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+  "adjudicator": "3nECVr1DQDue9LMkuCpPPa7UdU332u5EyXS78g8VdRaRkC5Eyp",
+  "policyVersion": 2,
+  "deployTx": "594a09e62c828d2a1b2130d825923126131edc08fa1002cb6402c8275373fcf4",
+  "initTx": "2bd95493011dad59d52283501ce590808404c8a7476b42626f687eedceef336c"
+}

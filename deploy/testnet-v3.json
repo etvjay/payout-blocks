@@ -1,0 +1,20 @@
+{
+  "network": "testnet",
+  "chainId": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "moduleRef": "75b3acc81ad75f114ea54afd7680a8a7b5559b60fcf5375c80d401de336236e2",
+  "moduleSha256": "75b3acc81ad75f114ea54afd7680a8a7b5559b60fcf5375c80d401de336236e2",
+  "contractIndex": 13128,
+  "contractSubindex": 0,
+  "contractAddress": "<13128,0>",
+  "admin": "44Rt6Ck5ZtvHdDdjY3sH5kz2FbkxYrCWPmhaBMXY1pf9yrbegE",
+  "payee": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+  "judgeA": "3nECVr1DQDue9LMkuCpPPa7UdU332u5EyXS78g8VdRaRkC5Eyp",
+  "judgeB": "3Zjf3XEanV48Bfj4qdEhsVd3tU9aSJmUY423CsRymPiEoEs8mm",
+  "release": "35edpyAXu6hAAA9fnHfenqbUnTbBE8YJGUWjQPgXxN44KP6WtP",
+  "policyVersion": 3,
+  "perBlockMaxMicroCcd": 10000000,
+  "dailyCapMicroCcd": 20000000,
+  "verifierKeyPublic": "4e54565d344617134781f917455ba9c159802782045d0b2733be151f0d86983e",
+  "deployTx": "c71e1d442662f859a24b13bee0c8dd6f2707f15c0fd9d063d31227a305426c72",
+  "initTx": "bafca60b9bf5bf35d2e7d13826905e7b8d2a7716d689414994270c59a47a544d"
+}

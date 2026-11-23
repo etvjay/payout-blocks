@@ -1,0 +1,294 @@
+{
+  "entries": [
+    {
+      "event": {
+        "fields": {
+          "amount": 100000000
+        },
+        "name": "Deposited",
+        "tag": 0
+      },
+      "hex": "0000e1f50500000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 5000000,
+          "decision_ms": 259200000,
+          "due": 1800086400000,
+          "id": 3,
+          "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+          "window_ms": 172800000
+        },
+        "name": "BlockCreated",
+        "tag": 1
+      },
+      "hex": "0103000000000000000303030303030303030303030303030303030303030303030303030303030303404b4c000000000000ac821da301000000b84c0a000000000014730f00000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "id": 3
+        },
+        "name": "BlockAccepted",
+        "tag": 2
+      },
+      "hex": "020300000000000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "decision_deadline": 1800345600000,
+          "hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+          "id": 3
+        },
+        "name": "DeliverySubmitted",
+        "tag": 3
+      },
+      "hex": "0303000000000000005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a00c0f52ca3010000"
+    },
+    {
+      "event": {
+        "fields": {
+          "id": 3
+        },
+        "name": "ReleaseApproved",
+        "tag": 4
+      },
+      "hex": "040300000000000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 5000000,
+          "decision_id": null,
+          "delivery_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+          "id": 3,
+          "path": "Approval",
+          "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr"
+        },
+        "name": "Released",
+        "tag": 5
+      },
+      "hex": "0503000000000000000303030303030303030303030303030303030303030303030303030303030303404b4c00000000005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a0000"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 10000000,
+          "decision_id": "4444444444444444444444444444444444444444444444444444444444444444",
+          "delivery_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+          "id": 4,
+          "path": "Judgment",
+          "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr"
+        },
+        "name": "Released",
+        "tag": 5
+      },
+      "hex": "050400000000000000030303030303030303030303030303030303030303030303030303030303030380969800000000005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a01014444444444444444444444444444444444444444444444444444444444444444"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 10000000,
+          "decision_id": "4545454545454545454545454545454545454545454545454545454545454545",
+          "delivery_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+          "id": 5,
+          "path": "Appeal",
+          "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr"
+        },
+        "name": "Released",
+        "tag": 5
+      },
+      "hex": "050500000000000000030303030303030303030303030303030303030303030303030303030303030380969800000000005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a02014545454545454545454545454545454545454545454545454545454545454545"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 2000000,
+          "id": 6,
+          "reason": "Cancelled"
+        },
+        "name": "Refunded",
+        "tag": 6
+      },
+      "hex": "06060000000000000080841e000000000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 2000000,
+          "id": 7,
+          "reason": "Expired"
+        },
+        "name": "Refunded",
+        "tag": 6
+      },
+      "hex": "06070000000000000080841e000000000001"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 2000000,
+          "id": 8,
+          "reason": "Rejected"
+        },
+        "name": "Refunded",
+        "tag": 6
+      },
+      "hex": "06080000000000000080841e000000000002"
+    },
+    {
+      "event": {
+        "fields": {
+          "id": 9,
+          "owner_amount": 1500000,
+          "reason": "NoRuling",
+          "worker_amount": 1500000
+        },
+        "name": "Split",
+        "tag": 7
+      },
+      "hex": "07090000000000000060e316000000000060e316000000000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "id": 10,
+          "owner_amount": 1500000,
+          "reason": "NoAppealRuling",
+          "worker_amount": 1500000
+        },
+        "name": "Split",
+        "tag": 7
+      },
+      "hex": "070a0000000000000060e316000000000060e316000000000001"
+    },
+    {
+      "event": {
+        "fields": {
+          "paused": true,
+          "until": 1800345600000
+        },
+        "name": "PausedChanged",
+        "tag": 8
+      },
+      "hex": "08010100c0f52ca3010000"
+    },
+    {
+      "event": {
+        "fields": {
+          "paused": false,
+          "until": null
+        },
+        "name": "PausedChanged",
+        "tag": 8
+      },
+      "hex": "080000"
+    },
+    {
+      "event": {
+        "fields": {
+          "amount": 1000000
+        },
+        "name": "Withdrawn",
+        "tag": 9
+      },
+      "hex": "0940420f0000000000"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": 3,
+          "reason": "Paused"
+        },
+        "name": "Denied",
+        "tag": 10
+      },
+      "hex": "0a01030000000000000002"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": null,
+          "reason": "Paused"
+        },
+        "name": "Denied",
+        "tag": 10
+      },
+      "hex": "0a0002"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": 3,
+          "decision_id": "4444444444444444444444444444444444444444444444444444444444444444",
+          "evidence_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+          "outcome": "Accepted",
+          "role": "First"
+        },
+        "name": "DecisionRecorded",
+        "tag": 11
+      },
+      "hex": "0b0300000000000000004444444444444444444444444444444444444444444444444444444444444444007777777777777777777777777777777777777777777777777777777777777777"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": 3,
+          "decision_id": "4545454545454545454545454545454545454545454545454545454545454545",
+          "evidence_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+          "outcome": "Undetermined",
+          "role": "Appeal"
+        },
+        "name": "DecisionRecorded",
+        "tag": 11
+      },
+      "hex": "0b0300000000000000014545454545454545454545454545454545454545454545454545454545454545027777777777777777777777777777777777777777777777777777777777777777"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": 3,
+          "window_end": 1800259200000
+        },
+        "name": "WindowOpened",
+        "tag": 12
+      },
+      "hex": "0c03000000000000000064cf27a3010000"
+    },
+    {
+      "event": {
+        "fields": {
+          "block": 3,
+          "by_payee": true,
+          "deadline": 1800345600000
+        },
+        "name": "AppealOpened",
+        "tag": 13
+      },
+      "hex": "0d03000000000000000100c0f52ca3010000"
+    },
+    {
+      "event": {
+        "fields": {
+          "adjudicator": "2yxPwev4mVd8yUYUTKWXFR5rcBGB1hjgiD9eAzjn93frm9Jr4P"
+        },
+        "name": "AdjudicatorRegistered",
+        "tag": 14
+      },
+      "hex": "0e0505050505050505050505050505050505050505050505050505050505050505"
+    },
+    {
+      "event": {
+        "fields": {
+          "adjudicator": "2zQ3HVh7Ef6wQTJzEG1dqNwquVNUg5Js8EkvNrhwEevjL3kQoh"
+        },
+        "name": "AdjudicatorRevoked",
+        "tag": 15
+      },
+      "hex": "0f0606060606060606060606060606060606060606060606060606060606060606"
+    }
+  ],
+  "format": "One entry per Event variant. Released has one entry per path, Refunded and Split one per reason, PausedChanged both states, Denied one with a block and one without, and DecisionRecorded a first ruling and an appeal ruling. hex is the Concordium serialization of the event. event holds its variant tag, its name, and its fields in the same JSON form as state-v3.json."
+}

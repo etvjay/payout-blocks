@@ -1,0 +1,189 @@
+{
+  "adjudicators": [
+    {
+      "account": "2yxPwev4mVd8yUYUTKWXFR5rcBGB1hjgiD9eAzjn93frm9Jr4P",
+      "active": true
+    },
+    {
+      "account": "2zQ3HVh7Ef6wQTJzEG1dqNwquVNUg5Js8EkvNrhwEevjL3kQoh",
+      "active": false
+    }
+  ],
+  "admin": "2xBpaHottqhwFZURMZW4uZduQvpxNDSy46iXMYs9kceNGaPpZX",
+  "blocks": [
+    {
+      "amount": 5000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 0,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": {
+        "adjudicator": "2yxPwev4mVd8yUYUTKWXFR5rcBGB1hjgiD9eAzjn93frm9Jr4P",
+        "decision_id": "0101010101010101010101010101010101010101010101010101010101010101",
+        "outcome": "Accepted",
+        "window_end": 1800172800000
+      },
+      "status": "Released",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 2000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 1,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": {
+        "adjudicator": "2yxPwev4mVd8yUYUTKWXFR5rcBGB1hjgiD9eAzjn93frm9Jr4P",
+        "decision_id": "0202020202020202020202020202020202020202020202020202020202020202",
+        "outcome": "Rejected",
+        "window_end": 1800172800000
+      },
+      "status": "Refunded",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 3000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 2,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Split",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 4000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 3,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Released",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 1000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": null,
+      "decision_ms": 259200000,
+      "delivered_at": null,
+      "delivery_hash": null,
+      "due": 1800086400000,
+      "id": 4,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Refunded",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 2000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": null,
+      "decision_ms": 259200000,
+      "delivered_at": null,
+      "delivery_hash": null,
+      "due": 1800086400000,
+      "id": 5,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Accepted",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 6000000,
+      "appeal": {
+        "adjudicator": null,
+        "by_payee": false,
+        "deadline": 1800259200000,
+        "decision_id": null,
+        "outcome": null
+      },
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 6,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": {
+        "adjudicator": "2yxPwev4mVd8yUYUTKWXFR5rcBGB1hjgiD9eAzjn93frm9Jr4P",
+        "decision_id": "0303030303030303030303030303030303030303030303030303030303030303",
+        "outcome": "Accepted",
+        "window_end": 1800172800000
+      },
+      "status": "Delivered",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 3000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": 1800259200000,
+      "decision_ms": 259200000,
+      "delivered_at": 1800000000000,
+      "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "due": 1800086400000,
+      "id": 7,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Approved",
+      "window_ms": 172800000
+    },
+    {
+      "amount": 1000000,
+      "appeal": null,
+      "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "decision_deadline": null,
+      "decision_ms": 259200000,
+      "delivered_at": null,
+      "delivery_hash": null,
+      "due": 1800086400000,
+      "id": 8,
+      "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+      "ruling": null,
+      "status": "Created",
+      "window_ms": 172800000
+    }
+  ],
+  "daily_cap": 20000000,
+  "ledger": [
+    {
+      "amount": 5000000,
+      "at": 1800172800000
+    }
+  ],
+  "next_id": 9,
+  "paused_until": 1800518400000,
+  "per_block_max": 10000000,
+  "policy_version": 3,
+  "replay_ids": [
+    "0101010101010101010101010101010101010101010101010101010101010101",
+    "0202020202020202020202020202020202020202020202020202020202020202",
+    "0303030303030303030303030303030303030303030303030303030303030303"
+  ],
+  "reserved": 12000000,
+  "verifier_key": "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12"
+}

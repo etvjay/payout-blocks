@@ -1,0 +1,115 @@
+{
+  "register": {
+    "method": "CIS-8004.register",
+    "hash": "e661bf6f92e30cdcfc88b1b5354f0b3e96c220036c6e8326a5a2cbca8215809d",
+    "outcome": "success",
+    "rejectReason": null,
+    "events": [
+      {
+        "tag": "Updated",
+        "contractVersion": 1,
+        "address": {
+          "index": "12802",
+          "subindex": "0",
+          "__type": "ccd_contract_address"
+        },
+        "instigator": {
+          "type": "AddressAccount",
+          "address": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2"
+        },
+        "amount": "0",
+        "message": "00000000000000",
+        "receiveName": "CIS-8004.register",
+        "events": [
+          "fe0869050000000000000100b94ec1c1e2ac46276caf68af67e0e8efd818325f0f16ab67bf954013304ef2dd",
+          "f0086905000000000000b94ec1c1e2ac46276caf68af67e0e8efd818325f0f16ab67bf954013304ef2dd0000006f75aefea1010000",
+          "f508690500000000000001b94ec1c1e2ac46276caf68af67e0e8efd818325f0f16ab67bf954013304ef2dd6f75aefea1010000"
+        ]
+      }
+    ]
+  },
+  "accountBadges": {
+    "network": "testnet",
+    "account": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+    "agent_count": 1,
+    "summary": {
+      "valid": 0,
+      "invalid": 1
+    },
+    "expected": {
+      "extension_uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+      "tokenAddress_format": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:<base58>",
+      "owner_account_format": "ccd:4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796:<account>",
+      "contracts": {
+        "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796:12802.0",
+        "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796:12801.0"
+      }
+    },
+    "agents": [
+      {
+        "token_id": 1385,
+        "token_address": "JyP9VsLzkvyGx1Ti9UY4V",
+        "agent_uri": null,
+        "http_status": null,
+        "card_sha256": null,
+        "on_chain": {
+          "owner_account": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+          "status": "Active",
+          "agent_uri": null,
+          "metadata_hash_hex": null
+        },
+        "checks": {
+          "on_chain_agent_found": true,
+          "status_active": true,
+          "has_agent_uri": false
+        },
+        "badge_valid": false,
+        "issues": [
+          {
+            "severity": "error",
+            "field": "agent_uri",
+            "message": "no agent_uri set on chain — the agent has no card to check",
+            "expected": "an https URL to the agent card"
+          }
+        ]
+      }
+    ]
+  },
+  "badgeChecks": {
+    "JyP9VsLzkvyGx1Ti9UY4V": {
+      "token_id": 1385,
+      "token_address": "JyP9VsLzkvyGx1Ti9UY4V",
+      "agent_uri": null,
+      "http_status": null,
+      "card_sha256": null,
+      "on_chain": {
+        "owner_account": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+        "status": "Active",
+        "agent_uri": null,
+        "metadata_hash_hex": null
+      },
+      "checks": {
+        "on_chain_agent_found": true,
+        "status_active": true,
+        "has_agent_uri": false
+      },
+      "badge_valid": false,
+      "issues": [
+        {
+          "severity": "error",
+          "field": "agent_uri",
+          "message": "no agent_uri set on chain — the agent has no card to check",
+          "expected": "an https URL to the agent card"
+        }
+      ],
+      "network": "testnet",
+      "expected": {
+        "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+        "contracts": {
+          "cis8004": "12802,0",
+          "cis8": "12801,0"
+        }
+      }
+    }
+  }
+}

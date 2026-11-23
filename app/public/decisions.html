@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payout blocks: decisions</title>
+  <style>
+    :root { --ink: #1c2430; --muted: #5d6876; --line: #d8dee6; --bg: #f4f6f8; --accent: #1d5fd1; --bad: #b42318; --good: #067647; --warn: #fef3f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+    nav { margin-bottom: 20px; font-size: 14px; }
+    nav a { color: var(--accent); margin-right: 18px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .lead { margin: 0 0 20px; color: var(--muted); }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #eef2f6; font-size: 12px; margin-right: 4px; }
+    .pill.refused { background: var(--warn); color: var(--bad); }
+    .pill.good { color: var(--good); }
+    .msg { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; }
+    .msg.bad { color: var(--bad); }
+    .note { margin: 0; font-size: 13px; color: var(--muted); }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="/owner.html">Owner</a><a href="/payee.html">Payee</a><a href="/decisions.html">Decisions</a><a href="/receipts.csv">Receipts (CSV)</a></nav>
+  <h1>Decisions</h1>
+  <p class="lead">Rulings, appeals, refused calls, refunds, and splits, newest first. An undetermined ruling changes nothing on chain, so the block stays open for another judgment.</p>
+
+  <section>
+    <table>
+      <thead><tr><th>Time</th><th>Event</th><th>Block</th><th>Result</th><th>Decision and evidence</th><th>Transaction</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty">Loading decisions...</td></tr></tbody>
+    </table>
+    <p id="msg" class="msg" role="status"></p>
+    <p class="note">Each row is saved from the chain's events. A refused call changed nothing on chain.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const REASONS = {
+    PerBlockMax: 'The release is above the per-block cap.',
+    DailyCap: 'The release would go over the 24-hour cap.',
+    Paused: 'The contract is paused.',
+    WindowOpen: 'The review window is still open.',
+    WindowClosed: 'The review window has closed, so no appeal is possible.',
+    AppealOpen: 'An appeal is open, so the block waits for its ruling.',
+    NotFinal: 'The block is not final yet.',
+    NotDelivered: 'No delivery is recorded for this block.',
+    Replay: 'That decision id was already used.',
+    Expired: 'The decision had expired.',
+    StaleBinding: 'The delivery or the brief changed after the decision.',
+    PolicyVersion: 'The decision uses another policy version.',
+    AlreadyDecided: 'The block already has a ruling.',
+    AlreadyApproved: 'The block is already approved, so no ruling is needed.',
+    AlreadyAppealed: 'The block already has its one appeal.',
+    SameJudge: 'The appeal ruling must come from a different judge.',
+    JudgeIsPayee: 'The payee cannot rule on their own block.',
+    PastDeadline: 'The deadline for this step has passed.',
+    NoSecondJudge: 'No other active judge is registered to hear the appeal.',
+    DuePassed: 'The due date has passed.',
+  };
+  const OUTCOMES = {
+    Accepted: 'The review window opens, and the owner may appeal.',
+    Rejected: 'The review window opens, and the payee may appeal. Without an appeal, the block refunds.',
+    Undetermined: 'Nothing changes on chain, and the block stays open for another judgment.',
+  };
+  const REFUNDS = {
+    Cancelled: 'The owner cancelled the block before it was accepted.',
+    Expired: 'The block passed its due date before delivery, so anyone could refund it.',
+    Rejected: 'The work was rejected, and no appeal changed that.',
+  };
+  const SPLITS = {
+    NoRuling: 'No ruling came by the decision deadline, so the funds split between payee and owner.',
+    NoAppealRuling: 'No appeal ruling came by its deadline, so the funds split between payee and owner.',
+  };
+  const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+  const rows = document.getElementById('rows');
+  const msg = document.getElementById('msg');
+
+  function cell(text, className) {
+    const td = document.createElement('td');
+    if (className) td.className = className;
+    td.textContent = text;
+    return td;
+  }
+
+  function label(item) {
+    if (item.kind === 'Denied') return item.block === null ? 'Refused call' : 'Refused release';
+    if (item.kind === 'DecisionRecorded') return item.role === 'Appeal' ? 'Appeal ruling' : 'Judgment';
+    if (item.kind === 'AppealOpened') return 'Appeal';
+    if (item.kind === 'Refunded') return 'Refund';
+    return 'Split';
+  }
+
+  function resultCell(item) {
+    const td = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    let note = '';
+    if (item.kind === 'Denied') {
+      pill.classList.add('refused');
+      pill.textContent = `Refused: ${item.reason}`;
+      note = REASONS[item.reason] || '';
+    } else if (item.kind === 'DecisionRecorded') {
+      if (item.outcome !== 'Undetermined') pill.classList.add('good');
+      pill.textContent = item.outcome;
+      note = OUTCOMES[item.outcome] || '';
+      if (item.role === 'Appeal' && item.outcome !== 'Undetermined') note += ' The appeal ruling is final.';
+    } else if (item.kind === 'AppealOpened') {
+      pill.textContent = item.byPayee ? 'By payee' : 'By owner';
+      note = item.byPayee ? 'The payee appealed a rejection.' : 'The owner appealed an acceptance.';
+    } else if (item.kind === 'Refunded') {
+      pill.textContent = `Refunded: ${item.reason}`;
+      note = REFUNDS[item.reason] || '';
+    } else {
+      pill.textContent = `Split: ${item.reason}`;
+      note = SPLITS[item.reason] || '';
+    }
+    td.append(pill, document.createTextNode(` ${note}`));
+    return td;
+  }
+
+  function decisionCell(item) {
+    const td = document.createElement('td');
+    td.className = 'mono';
+    if (item.kind !== 'DecisionRecorded') {
+      td.textContent = '-';
+      return td;
+    }
+    td.textContent = `Decision ${item.decisionId}`;
+    td.append(document.createElement('br'), document.createTextNode(`Evidence ${item.evidenceHash}`));
+    return td;
+  }
+
+  function render(list) {
+    rows.replaceChildren();
+    if (list.length === 0) {
+      const tr = document.createElement('tr');
+      tr.append(cell('No decisions yet.', 'empty'));
+      tr.firstChild.colSpan = 6;
+      rows.append(tr);
+      return;
+    }
+    for (const item of list) {
+      const tr = document.createElement('tr');
+      tr.append(
+        cell(when.format(new Date(item.blockTime))),
+        cell(label(item)),
+        cell(item.block === null ? '-' : `#${item.block}`),
+        resultCell(item),
+        decisionCell(item),
+        cell(item.txHash, 'mono'),
+      );
+      rows.append(tr);
+    }
+  }
+
+  async function load() {
+    try {
+      const response = await fetch('/decisions');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `The server answered ${response.status}.`);
+      render(data);
+    } catch (error) {
+      rows.replaceChildren();
+      const tr = document.createElement('tr');
+      tr.append(cell(`Could not load the decisions: ${error.message}`, 'empty'));
+      tr.firstChild.colSpan = 6;
+      rows.append(tr);
+      msg.textContent = '';
+      msg.className = 'msg bad';
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

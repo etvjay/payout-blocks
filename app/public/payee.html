@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payout blocks: payee</title>
+  <style>
+    :root { --ink: #1c2430; --muted: #5d6876; --line: #d8dee6; --bg: #f4f6f8; --accent: #1d5fd1; --bad: #b42318; --good: #067647; --warn: #fef3f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+    main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+    nav { margin-bottom: 20px; font-size: 14px; }
+    nav a { color: var(--accent); margin-right: 18px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .lead { margin: 0 0 20px; color: var(--muted); }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    form { display: grid; gap: 12px; margin: 0; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto; gap: 12px; align-items: end; }
+    @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+    label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+    input { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; min-width: 0; }
+    button { font: inherit; padding: 8px 14px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+    button.secondary { background: #fff; color: var(--accent); margin: 2px 4px 2px 0; }
+    button:disabled { opacity: .55; cursor: default; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #eef2f6; font-size: 12px; margin: 0 4px 4px 0; }
+    .pill.overdue { background: var(--warn); color: var(--bad); }
+    .msg { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; }
+    .msg.good { color: var(--good); }
+    .msg.bad { color: var(--bad); }
+    .note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+    .empty { color: var(--muted); }
+    .brief { white-space: pre-wrap; margin: 0; padding: 12px 14px; min-height: 3em; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    ul.notes { margin: 0; padding-left: 20px; font-size: 14px; }
+    ul.notes li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="/owner.html">Owner</a><a href="/payee.html">Payee</a><a href="/decisions.html">Decisions</a><a href="/receipts.csv">Receipts (CSV)</a></nav>
+  <h1>Payout blocks: payee</h1>
+  <p class="lead">Accept a block with the agent's badge, read the brief, and send the delivery. A judge then rules on it, or the owner approves it. Testnet only.</p>
+
+  <section>
+    <h2>Agent badge</h2>
+    <form id="badge" class="row" onsubmit="return false">
+      <label>Agent badge ID <input id="agentId" autocomplete="off" spellcheck="false" placeholder="Badge ID from the agent's registry entry"></label>
+    </form>
+    <p class="note">This server checks the badge against the testnet registry. A badge that fails the check is refused with 403, and nothing goes to the chain. A badge that passes is signed for the contract, which checks the signature and binds it to your account.</p>
+  </section>
+
+  <section>
+    <h2>Blocks</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Status</th><th>Amount</th><th>Terms</th><th>Next step</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty">Loading blocks...</td></tr></tbody>
+    </table>
+    <p id="blocks-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2 id="brief-title">Brief</h2>
+    <pre id="brief-text" class="brief">Choose Read brief on a block.</pre>
+    <p id="brief-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Send a delivery</h2>
+    <form id="delivery" class="row">
+      <label>Block ID <input name="id" required inputmode="numeric" placeholder="0"></label>
+      <label>File (up to 5 MB) <input name="file" type="file" required></label>
+      <button type="submit">Send delivery</button>
+    </form>
+    <p class="note">Your browser computes the file's SHA-256 and sends it with the file. The server stores the file before it sends the delivery to the chain, and removes the file if the chain refuses the delivery. Text and Markdown files are judged. The judge cannot read any other type, an empty file, or a file still missing after two minutes, so it rules Rejected on those.</p>
+    <p id="delivery-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>What this demo does not show</h2>
+    <ul class="notes">
+      <li>The testnet identity has no real identity checks. A badge proves only what the test registry says.</li>
+      <li>This server holds the verifier key that signs badge attestations.</li>
+      <li>Judgments are advisory until a live model run passes.</li>
+      <li>A judge reads your brief and your text delivery. A model provider reads them only after the owner approves one. Until then the judge is a fake model, and the decisions page says so.</li>
+      <li>You can appeal only a Rejected judgment, and only inside its review window. If the appeal judges stay undetermined, the block splits 50/50.</li>
+    </ul>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MAX_BYTES = 5_242_880;
+  const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const REASONS = {
+    PerBlockMax: 'The block is above the per-block maximum.',
+    DailyCap: 'The release would go over the daily cap. It can go once older payouts leave the 24-hour window.',
+    Paused: 'The contract is paused.',
+    WindowOpen: 'The review window is still open.',
+    WindowClosed: 'The review window has closed.',
+    AppealOpen: 'An appeal is still open on this block.',
+    NotFinal: 'The block has no final outcome yet.',
+    NotDelivered: 'No delivery is recorded for this block.',
+    Replay: 'That decision id was already used.',
+    Expired: 'The decision had expired.',
+    StaleBinding: 'The delivery or the brief changed after the decision.',
+    PolicyVersion: 'The decision uses another policy version.',
+    AlreadyDecided: 'The block already has a judgment.',
+    AlreadyApproved: 'The block is already approved.',
+    AlreadyAppealed: 'The block already has an appeal.',
+    SameJudge: 'The appeal judge must differ from the first judge.',
+    JudgeIsPayee: 'The payee cannot judge its own block.',
+    PastDeadline: 'The decision deadline has passed.',
+    NoSecondJudge: 'No other active judge is registered for an appeal.',
+    DuePassed: 'The due date has passed.',
+    WrongStatus: 'The block is not in a state that allows this.',
+    NotParty: 'This side cannot appeal this judgment.',
+    UnknownBlock: 'There is no such block.',
+    AttestationInvalid: 'The badge attestation was refused.',
+    EmptyDelivery: 'The file is empty, so it cannot be delivered.',
+  };
+
+  function failure(status, data) {
+    const error = new Error(data.error || `The server answered ${status}.`);
+    error.details = data;
+    error.status = status;
+    return error;
+  }
+
+  async function call(method, path, body) {
+    const response = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw failure(response.status, data);
+    return data;
+  }
+
+  /** A 403 is a badge the registry refused, so its own message is shown. A 409 carries the contract's reason. */
+  function describe(error) {
+    if (error.status === 403) {
+      const reason = error.details && error.details.reason;
+      return reason ? `${error.message} Reason: ${reason}.` : error.message;
+    }
+    const reason = error.details && error.details.reason;
+    if (reason) return `Refused by the contract: ${reason}. ${REASONS[reason] || ''}`.trim();
+    return error.message;
+  }
+
+  function show(el, text, good) {
+    el.textContent = text;
+    el.className = `msg ${good ? 'good' : 'bad'}`;
+  }
+
+  function cell(text, className) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  }
+
+  function formatSeconds(total) {
+    if (total >= 3600 && total % 3600 === 0) return `${total / 3600} hours`;
+    if (total >= 60 && total % 60 === 0) return `${total / 60} minutes`;
+    return `${total} seconds`;
+  }
+
+  /** What the payee has to do next, and when, in words. */
+  function nextStep(block, now) {
+    const { status, ruling, appeal } = block;
+    if (status === 'Created') {
+      return block.overdue ? 'Past due. The block will be refunded.' : `Accept before ${when.format(new Date(block.due))}.`;
+    }
+    if (status === 'Accepted') {
+      return block.overdue ? 'Past due with no delivery. The block will be refunded.' : `Deliver before ${when.format(new Date(block.due))}.`;
+    }
+    if (status === 'Delivered' && appeal) {
+      const deadline = new Date(appeal.deadline);
+      if (appeal.outcome === null) {
+        return now < deadline
+          ? `The appeal judgment is due by ${when.format(deadline)}.`
+          : 'The appeal judgment is overdue. Anyone can settle it as a 50/50 split.';
+      }
+      return appeal.outcome === 'Accepted' ? 'Appeal accepted. You are paid.' : 'Appeal rejected. The block is refunded.';
+    }
+    if (status === 'Delivered' && ruling) {
+      const windowEnd = new Date(ruling.windowEnd);
+      if (ruling.outcome === 'Accepted') {
+        return now < windowEnd
+          ? `Judged accepted. The owner may appeal until ${when.format(windowEnd)}.`
+          : 'Judged accepted, with no appeal. Anyone can release the payment to you.';
+      }
+      return now < windowEnd
+        ? `Judged rejected. You may appeal until ${when.format(windowEnd)}.`
+        : 'Judged rejected, with no appeal. Anyone can refund the block.';
+    }
+    if (status === 'Delivered') {
+      const deadline = new Date(block.decisionDeadline);
+      return now < deadline
+        ? `Judges rule by ${when.format(deadline)}. Without a ruling the block splits 50/50.`
+        : 'No ruling by the decision deadline. Anyone can settle it as a 50/50 split.';
+    }
+    if (status === 'Approved') return 'The owner approved it. Anyone can release the payment to you.';
+    if (status === 'Released') return 'Paid to you.';
+    if (status === 'Refunded') return 'Refunded to the owner.';
+    return 'Split 50/50 between you and the owner.';
+  }
+
+  function statusCell(block) {
+    const td = document.createElement('td');
+    const status = document.createElement('span');
+    status.className = 'pill';
+    status.textContent = block.status;
+    td.append(status);
+    if (block.overdue) {
+      const late = document.createElement('span');
+      late.className = 'pill overdue';
+      late.textContent = 'overdue';
+      td.append(late);
+    }
+    return td;
+  }
+
+  function termsCell(block) {
+    const td = document.createElement('td');
+    td.append(
+      document.createTextNode(`Due ${when.format(new Date(block.due))}`),
+      document.createElement('br'),
+      document.createTextNode(`Review ${formatSeconds(block.windowMs / 1000)}, decision ${formatSeconds(block.decisionMs / 1000)}`),
+    );
+    return td;
+  }
+
+  /** The payee's actions on a block. The contract decides each one, and a refusal shows its reason. */
+  function actionsFor(block, now) {
+    const id = block.id;
+    const actions = [['Read brief', () => readBrief(id)]];
+    if (block.status === 'Created') actions.unshift(['Accept', () => accept(id)]);
+    if (block.status === 'Accepted') actions.push(['Deliver', () => chooseForDelivery(id)]);
+    if (block.status === 'Delivered' && block.ruling && block.ruling.outcome === 'Rejected' && block.appeal === null && now < new Date(block.ruling.windowEnd)) {
+      actions.push(['Appeal', () => appeal(id)]);
+    }
+    return actions;
+  }
+
+  function actionCell(block, now) {
+    const td = document.createElement('td');
+    for (const [label, run] of actionsFor(block, now)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        Promise.resolve(run()).finally(() => {
+          button.disabled = false;
+        });
+      });
+      td.append(button);
+    }
+    return td;
+  }
+
+  function renderRows(blocks, now) {
+    const rows = $('rows');
+    rows.replaceChildren();
+    if (blocks.length === 0) {
+      const tr = document.createElement('tr');
+      const td = cell('No blocks yet. The owner creates them.', 'empty');
+      td.colSpan = 6;
+      tr.append(td);
+      rows.append(tr);
+      return;
+    }
+    for (const block of [...blocks].sort((a, b) => b.id - a.id)) {
+      const tr = document.createElement('tr');
+      tr.append(
+        cell(String(block.id)),
+        statusCell(block),
+        cell(`${block.amountCcd} CCD`),
+        termsCell(block),
+        cell(nextStep(block, now)),
+        actionCell(block, now),
+      );
+      rows.append(tr);
+    }
+  }
+
+  async function refresh() {
+    renderRows(await call('GET', '/blocks'), new Date());
+  }
+
+  async function accept(id) {
+    const agentId = $('agentId').value.trim();
+    if (agentId === '') {
+      show($('blocks-msg'), 'Enter the agent badge ID first.', false);
+      return;
+    }
+    try {
+      const reply = await call('POST', `/blocks/${id}/accept`, { agentId });
+      show($('blocks-msg'), `Block ${id} accepted (transaction ${reply.txHash}).`, true);
+    } catch (error) {
+      show($('blocks-msg'), describe(error), false);
+    }
+    await refresh();
+  }
+
+  async function appeal(id) {
+    try {
+      const reply = await call('POST', `/blocks/${id}/appeal`, { by: 'payee' });
+      show($('blocks-msg'), `Appeal filed on block ${id} (transaction ${reply.txHash}).`, true);
+    } catch (error) {
+      show($('blocks-msg'), describe(error), false);
+    }
+    await refresh();
+  }
+
+  async function readBrief(id) {
+    try {
+      const reply = await call('GET', `/blocks/${id}/brief`);
+      $('brief-title').textContent = `Brief for block ${id}`;
+      $('brief-text').textContent = reply.text;
+      show($('brief-msg'), `SHA-256 of this brief: ${reply.briefHash}`, true);
+    } catch (error) {
+      $('brief-text').textContent = 'No brief to show.';
+      show($('brief-msg'), describe(error), false);
+    }
+  }
+
+  function chooseForDelivery(id) {
+    const form = $('delivery');
+    form.elements.id.value = String(id);
+    form.elements.file.focus();
+    show($('delivery-msg'), `Block ${id} selected. Choose the file to send.`, true);
+  }
+
+  function hex(buffer) {
+    return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  $('delivery').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const id = form.elements.id.value.trim();
+    const file = form.elements.file.files[0];
+    const button = form.querySelector('button');
+    if (!/^\d+$/.test(id)) return show($('delivery-msg'), 'Enter the block ID.', false);
+    if (!file) return show($('delivery-msg'), 'Choose a file to send.', false);
+    if (file.size === 0) return show($('delivery-msg'), 'The file is empty.', false);
+    if (file.size > MAX_BYTES) {
+      return show($('delivery-msg'), `The file is ${(file.size / 1_048_576).toFixed(2)} MB. The limit is 5 MB.`, false);
+    }
+    button.disabled = true;
+    try {
+      const bytes = await file.arrayBuffer();
+      const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
+      const response = await fetch(`/blocks/${id}/delivery-file`, {
+        method: 'POST',
+        headers: { 'content-type': file.type || 'application/octet-stream', 'X-Delivery-Sha256': sha256 },
+        body: bytes,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw failure(response.status, data);
+      form.elements.file.value = '';
+      show($('delivery-msg'), `Delivery sent for block ${id} (transaction ${data.txHash}). File SHA-256: ${sha256}`, true);
+    } catch (error) {
+      show($('delivery-msg'), describe(error), false);
+    } finally {
+      button.disabled = false;
+    }
+    await refresh();
+  });
+
+  refresh().catch((error) => show($('blocks-msg'), `Could not load blocks: ${error.message}`, false));
+  setInterval(() => refresh().catch((error) => show($('blocks-msg'), `Could not refresh: ${error.message}`, false)), 5000);
+})();
+</script>
+</body>
+</html>

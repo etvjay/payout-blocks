@@ -1,0 +1,305 @@
+{
+  "format": "Payout blocks v3 policy vectors. Each scenario runs on its own chain: 100 CCD are deposited, and the judges it lists are registered (judgeA when it lists none). Steps run in order. A call step names its caller with from, or takes the step's default. Its expect checks the result: ok (the call succeeds and logs no Denied), denied:<DenyReason> (the call logs exactly that refusal), reverted:<Error> (the call rejects with that error), or outcome:<Outcome> (the call records that decision). Time moves only through advance and advance_to. advance_to moves to a block's due, window_end, decision_deadline, or appeal_deadline, plus offset_ms.",
+  "policy_version": 3,
+  "first_ruling_mapping": [
+    {"satisfied": true, "verdict": "Delivered", "confidence": "High", "outcome": "Accepted"},
+    {"satisfied": true, "verdict": "Delivered", "confidence": "Low", "outcome": "Undetermined"},
+    {"satisfied": true, "verdict": "NotDelivered", "confidence": "High", "outcome": "Undetermined"},
+    {"satisfied": true, "verdict": "NotDelivered", "confidence": "Low", "outcome": "Undetermined"},
+    {"satisfied": true, "verdict": "Unclear", "confidence": "High", "outcome": "Undetermined"},
+    {"satisfied": true, "verdict": "Unclear", "confidence": "Low", "outcome": "Undetermined"},
+    {"satisfied": false, "verdict": "Delivered", "confidence": "High", "outcome": "Undetermined"},
+    {"satisfied": false, "verdict": "Delivered", "confidence": "Low", "outcome": "Undetermined"},
+    {"satisfied": false, "verdict": "NotDelivered", "confidence": "High", "outcome": "Rejected"},
+    {"satisfied": false, "verdict": "NotDelivered", "confidence": "Low", "outcome": "Undetermined"},
+    {"satisfied": false, "verdict": "Unclear", "confidence": "High", "outcome": "Undetermined"},
+    {"satisfied": false, "verdict": "Unclear", "confidence": "Low", "outcome": "Undetermined"}
+  ],
+  "scenarios": [
+    {"name": "create_refused_while_paused", "covers": "Paused", "steps": [
+      {"do": "pause", "on": true},
+      {"do": "create", "as": "a", "ccd": 5, "expect": "denied:Paused"},
+      {"do": "pause", "on": false}
+    ]},
+    {"name": "release_refused_while_paused", "covers": "Paused", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "approve", "block": "a"},
+      {"do": "pause", "on": true},
+      {"do": "release", "block": "a", "expect": "denied:Paused"},
+      {"do": "status", "block": "a", "is": "Approved"},
+      {"do": "pause", "on": false},
+      {"do": "release", "block": "a"},
+      {"do": "status", "block": "a", "is": "Released"}
+    ]},
+    {"name": "settle_refused_while_paused", "covers": "Paused", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "advance_to", "block": "a", "at": "decision_deadline"},
+      {"do": "pause", "on": true},
+      {"do": "settle", "block": "a", "expect": "denied:Paused"},
+      {"do": "status", "block": "a", "is": "Delivered"}
+    ]},
+    {"name": "window_open_blocks_release_and_settle", "covers": "WindowOpen", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "create", "as": "b", "ccd": 2},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "deliver", "block": "a"},
+      {"do": "deliver", "block": "b"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "b", "decision": 2, "satisfied": false, "verdict": "NotDelivered", "expect": "outcome:Rejected"},
+      {"do": "advance_to", "block": "a", "at": "window_end", "offset_ms": -1},
+      {"do": "release", "block": "a", "expect": "denied:WindowOpen"},
+      {"do": "settle", "block": "b", "expect": "denied:WindowOpen"},
+      {"do": "advance_to", "block": "a", "at": "window_end"},
+      {"do": "release", "block": "a"},
+      {"do": "settle", "block": "b"},
+      {"do": "status", "block": "a", "is": "Released"},
+      {"do": "status", "block": "b", "is": "Refunded"}
+    ]},
+    {"name": "appeal_in_last_millisecond_of_window_works", "covers": "WindowClosed (edge: last millisecond)", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "window_end", "offset_ms": -1},
+      {"do": "appeal", "block": "a"},
+      {"do": "status", "block": "a", "is": "Delivered"}
+    ]},
+    {"name": "appeal_at_window_end_refused", "covers": "WindowClosed", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "window_end"},
+      {"do": "appeal", "block": "a", "expect": "denied:WindowClosed"}
+    ]},
+    {"name": "second_appeal_refused", "covers": "AlreadyAppealed", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "appeal", "block": "a"},
+      {"do": "appeal", "block": "a", "expect": "denied:AlreadyAppealed"}
+    ]},
+    {"name": "open_appeal_holds_release", "covers": "AppealOpen", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "window_end", "offset_ms": -1},
+      {"do": "appeal", "block": "a"},
+      {"do": "advance_to", "block": "a", "at": "window_end"},
+      {"do": "release", "block": "a", "expect": "denied:AppealOpen"},
+      {"do": "status", "block": "a", "is": "Delivered"}
+    ]},
+    {"name": "settle_waits_for_decision_deadline", "covers": "NotFinal", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "advance_to", "block": "a", "at": "decision_deadline", "offset_ms": -1},
+      {"do": "settle", "block": "a", "expect": "denied:NotFinal"},
+      {"do": "advance_to", "block": "a", "at": "decision_deadline"},
+      {"do": "settle", "block": "a"},
+      {"do": "status", "block": "a", "is": "Split"}
+    ]},
+    {"name": "accepted_block_refuses_ruling", "covers": "NotDelivered", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "denied:NotDelivered"},
+      {"do": "ruling", "block": "a", "is": "none"},
+      {"do": "status", "block": "a", "is": "Accepted"}
+    ]},
+    {"name": "replayed_decision_id_refused", "covers": "Replay", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "create", "as": "b", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "deliver", "block": "a"},
+      {"do": "deliver", "block": "b"},
+      {"do": "decide", "block": "a", "decision": 7, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "b", "decision": 7, "expect": "denied:Replay"},
+      {"do": "ruling", "block": "b", "is": "none"}
+    ]},
+    {"name": "expired_decision_refused", "covers": "Expired (edges: 0 ms and 3,600,001 ms refused; 3,600,000 ms allowed)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expiry_in_ms": 0, "expect": "denied:Expired"},
+      {"do": "decide", "block": "a", "decision": 2, "expiry_in_ms": 3600001, "expect": "denied:Expired"},
+      {"do": "decide", "block": "a", "decision": 3, "expiry_in_ms": 3600000, "expect": "outcome:Accepted"}
+    ]},
+    {"name": "stale_binding_refused", "covers": "StaleBinding", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "delivery": "B", "expect": "denied:StaleBinding"},
+      {"do": "decide", "block": "a", "decision": 2, "brief": "stale", "expect": "denied:StaleBinding"},
+      {"do": "decide", "block": "a", "decision": 3, "expect": "outcome:Accepted"}
+    ]},
+    {"name": "policy_version_refused", "covers": "PolicyVersion", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "policy": 2, "expect": "denied:PolicyVersion"},
+      {"do": "decide", "block": "a", "decision": 2, "expect": "outcome:Accepted"}
+    ]},
+    {"name": "ruled_block_refuses_second_ruling_and_approval", "covers": "AlreadyDecided", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "a", "judge": "judgeB", "decision": 2, "expect": "denied:AlreadyDecided"},
+      {"do": "approve", "block": "a", "expect": "denied:AlreadyDecided"},
+      {"do": "ruling", "block": "a", "is": "Accepted"}
+    ]},
+    {"name": "approved_block_refuses_ruling", "covers": "AlreadyApproved", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "approve", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "denied:AlreadyApproved"},
+      {"do": "status", "block": "a", "is": "Approved"}
+    ]},
+    {"name": "first_judge_cannot_decide_own_appeal", "covers": "SameJudge", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "appeal", "block": "a"},
+      {"do": "decide", "block": "a", "judge": "judgeA", "decision": 2, "expect": "denied:SameJudge"}
+    ]},
+    {"name": "payee_cannot_judge_own_block", "covers": "JudgeIsPayee", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "register", "judge": "payee"},
+      {"do": "decide", "block": "a", "judge": "payee", "decision": 1, "expect": "denied:JudgeIsPayee"},
+      {"do": "ruling", "block": "a", "is": "none"}
+    ]},
+    {"name": "first_ruling_deadline_edge", "covers": "PastDeadline (edge: one millisecond before the deadline works; at the deadline refused)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "create", "as": "b", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "deliver", "block": "a"},
+      {"do": "deliver", "block": "b"},
+      {"do": "advance_to", "block": "a", "at": "decision_deadline", "offset_ms": -1},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "decision_deadline"},
+      {"do": "decide", "block": "b", "decision": 2, "expect": "denied:PastDeadline"}
+    ]},
+    {"name": "appeal_ruling_deadline_edge", "covers": "PastDeadline (appeal; edge: one millisecond before the deadline works; at the deadline refused)", "judges": ["judgeA", "judgeB"], "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "create", "as": "b", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "deliver", "block": "a"},
+      {"do": "deliver", "block": "b"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "b", "decision": 2, "expect": "outcome:Accepted"},
+      {"do": "appeal", "block": "a"},
+      {"do": "appeal", "block": "b"},
+      {"do": "advance_to", "block": "a", "at": "appeal_deadline", "offset_ms": -1},
+      {"do": "decide", "block": "a", "judge": "judgeB", "decision": 3, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "appeal_deadline"},
+      {"do": "decide", "block": "b", "judge": "judgeB", "decision": 4, "expect": "denied:PastDeadline"}
+    ]},
+    {"name": "no_second_judge_refuses_appeal", "covers": "NoSecondJudge", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "appeal", "block": "a", "expect": "denied:NoSecondJudge"}
+    ]},
+    {"name": "payee_judge_is_not_a_second_judge", "covers": "NoSecondJudge (the payee is registered as a judge)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "register", "judge": "payee"},
+      {"do": "appeal", "block": "a", "expect": "denied:NoSecondJudge"}
+    ]},
+    {"name": "accept_refused_at_due", "covers": "DuePassed (accept)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "advance_to", "block": "a", "at": "due"},
+      {"do": "accept", "block": "a", "expect": "denied:DuePassed"},
+      {"do": "status", "block": "a", "is": "Created"}
+    ]},
+    {"name": "delivery_refused_at_due", "covers": "DuePassed (delivery; edge: allowed one millisecond before due)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "create", "as": "b", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "advance_to", "block": "a", "at": "due", "offset_ms": -1},
+      {"do": "deliver", "block": "a"},
+      {"do": "advance_to", "block": "a", "at": "due"},
+      {"do": "deliver", "block": "b", "expect": "denied:DuePassed"},
+      {"do": "status", "block": "b", "is": "Accepted"}
+    ]},
+    {"name": "per_block_max_checked_by_cap", "covers": "PerBlockMax (checked on the cap function; a call cannot reach it, because create refuses larger blocks)", "steps": [
+      {"do": "check_cap", "ccd": 11, "expect": "denied:PerBlockMax"},
+      {"do": "check_cap", "ccd": 10, "expect": "ok"}
+    ]},
+    {"name": "daily_cap_refuses_then_rolls_after_24_hours", "covers": "DailyCap (edges: still capped at 86,399,999 ms; freed at 86,400,000 ms)", "steps": [
+      {"do": "create", "as": "a", "ccd": 10},
+      {"do": "create", "as": "b", "ccd": 10},
+      {"do": "create", "as": "c", "ccd": 10},
+      {"do": "accept", "block": "a"},
+      {"do": "accept", "block": "b"},
+      {"do": "accept", "block": "c"},
+      {"do": "deliver", "block": "a"},
+      {"do": "deliver", "block": "b"},
+      {"do": "deliver", "block": "c"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "b", "decision": 2, "expect": "outcome:Accepted"},
+      {"do": "decide", "block": "c", "decision": 3, "expect": "outcome:Accepted"},
+      {"do": "advance_to", "block": "a", "at": "window_end"},
+      {"do": "release", "block": "a"},
+      {"do": "release", "block": "b"},
+      {"do": "release", "block": "c", "expect": "denied:DailyCap"},
+      {"do": "advance_to", "block": "a", "at": "window_end", "offset_ms": 86399999},
+      {"do": "release", "block": "c", "expect": "denied:DailyCap"},
+      {"do": "advance_to", "block": "a", "at": "window_end", "offset_ms": 86400000},
+      {"do": "release", "block": "c"},
+      {"do": "status", "block": "c", "is": "Released"}
+    ]},
+    {"name": "pause_lasts_72_hours_to_the_millisecond", "covers": "Paused (edge: paused at 259,199,999 ms; free at 259,200,000 ms)", "steps": [
+      {"do": "pause", "on": true},
+      {"do": "advance", "ms": 259199999},
+      {"do": "create", "as": "a", "ccd": 1, "expect": "denied:Paused"},
+      {"do": "advance", "ms": 1},
+      {"do": "create", "as": "b", "ccd": 1}
+    ]},
+    {"name": "wrong_callers_and_states_revert", "covers": "reverts: NotPayee, AttestationInvalid, WrongStatus, RoleConflict, BadTerms, NotAdmin, NotAdjudicator", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a", "from": "other", "expect": "reverted:NotPayee"},
+      {"do": "accept", "block": "a", "attest": "none", "expect": "reverted:AttestationInvalid"},
+      {"do": "deliver", "block": "a", "from": "other", "expect": "reverted:NotPayee"},
+      {"do": "release", "block": "a", "expect": "reverted:WrongStatus"},
+      {"do": "accept", "block": "a"},
+      {"do": "release", "block": "a", "expect": "reverted:WrongStatus"},
+      {"do": "create", "ccd": 1, "payee": "admin", "expect": "reverted:RoleConflict"},
+      {"do": "create", "ccd": 1, "window_ms": 59999, "expect": "reverted:BadTerms"},
+      {"do": "withdraw", "ccd": 1, "from": "payee", "expect": "reverted:NotAdmin"},
+      {"do": "decide", "block": "a", "judge": "other", "decision": 1, "expect": "reverted:NotAdjudicator"},
+      {"do": "cancel", "block": "a", "from": "other", "expect": "reverted:WrongStatus"}
+    ]},
+    {"name": "revoked_judge_cannot_rule", "covers": "NotAdjudicator (revoked judge)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "accept", "block": "a"},
+      {"do": "deliver", "block": "a"},
+      {"do": "revoke", "judge": "judgeA"},
+      {"do": "decide", "block": "a", "decision": 1, "expect": "reverted:NotAdjudicator"},
+      {"do": "ruling", "block": "a", "is": "none"}
+    ]},
+    {"name": "owner_cancels_created_block", "covers": "Refunded (owner cancel)", "steps": [
+      {"do": "create", "as": "a", "ccd": 5},
+      {"do": "cancel", "block": "a"},
+      {"do": "status", "block": "a", "is": "Refunded"}
+    ]}
+  ]
+}

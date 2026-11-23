@@ -1,0 +1,19 @@
+[package]
+name = "payout_blocks"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "11.0.0"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0.0"
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+opt-level = "s"
+panic = "abort"

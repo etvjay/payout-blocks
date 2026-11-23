@@ -1,0 +1,548 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import type { Block, CallOutcome, ContractState, DenyReason, ReceiptEvent } from '../src/chain.ts';
+import { JUDGE_DECISION_MINUTES, JUDGE_MAX_ATTEMPTS, JUDGE_UPLOAD_GRACE_MS, POLICY_VERSION } from '../src/config.ts';
+import { db, useDatabase } from '../src/db.ts';
+import { evidenceHash, judgeOnce, outcomeFor, parseJudgment, type JudgeDeps, type JudgeName } from '../src/judge.ts';
+import { fakeModel, type Model } from '../src/model.ts';
+import { sha256Hex } from '../src/uploads.ts';
+
+type Submitted = { fields: Parameters<JudgeDeps['submitDecision']>[0]; judge: JudgeName };
+type Role = 'First' | 'Appeal';
+
+const PAYEE = '3Zjf3XEanV48Bfj4qdEhsVd3tU9aSJmUY423CsRymPiEoEs8mm';
+const JUDGE_A = '3nECVr1DQDue9LMkuCpPPa7UdU332u5EyXS78g8VdRaRkC5Eyp';
+// A test-only name for judgeB. The judge compares addresses as text, so no chain account is needed here.
+const JUDGE_B = 'judge-b-test-address';
+const JUDGES: JudgeDeps['judges'] = [
+  { name: 'judgeA', address: JUDGE_A },
+  { name: 'judgeB', address: JUDGE_B },
+];
+const BRIEF = 'Write the pilot summary for the owner, in 300 words.';
+const DELIVERY = 'Pilot summary: the pilot ran for six weeks and met its goals.\n';
+const BRIEF_HASH = sha256Hex(BRIEF);
+const DELIVERY_HASH = sha256Hex(DELIVERY);
+const NOW = new Date('2026-12-01T10:00:00.000Z');
+const HOUR = 3_600_000;
+/** The rule in the plan: no ruling is sent within 60 s of the deadline it needs. */
+const CUTOFF_MS = 60_000;
+const GOOD = JSON.stringify({ satisfied: true, verdict: 'delivered', confidence: 'high' });
+const BAD = JSON.stringify({ satisfied: false, verdict: 'not_delivered', confidence: 'high' });
+const DELIVERY_FILE = { contentType: 'text/markdown', bytes: new TextEncoder().encode(DELIVERY) };
+
+beforeEach(() => useDatabase(':memory:'));
+
+function delivered(id: number): Block {
+  return {
+    id,
+    payee: PAYEE,
+    amountMicroCcd: 5_000_000n,
+    due: new Date('2026-12-08T00:00:00.000Z'),
+    status: 'Delivered',
+    briefHash: BRIEF_HASH,
+    deliveryHash: DELIVERY_HASH,
+    deliveredAt: NOW,
+    decisionDeadline: new Date(NOW.getTime() + 72 * HOUR),
+    windowMs: 48 * HOUR,
+    decisionMs: 72 * HOUR,
+    ruling: null,
+    appeal: null,
+  };
+}
+
+/** A block with a first ruling, and optionally an open appeal that ends at `appealDeadline`. */
+function ruled(outcome: 'Accepted' | 'Rejected', appealDeadline: Date | null): Block {
+  const block = delivered(0);
+  block.ruling = { decisionId: 'ff'.repeat(32), adjudicator: JUDGE_A, outcome, windowEnd: new Date(NOW.getTime() + 48 * HOUR) };
+  block.appeal =
+    appealDeadline === null
+      ? null
+      : { byPayee: outcome === 'Rejected', deadline: appealDeadline, decisionId: null, outcome: null, adjudicator: null };
+  return block;
+}
+
+/** A chain in memory. Its rule follows the v3 contract: a first ruling, or an appeal ruling while one is open. */
+function world() {
+  return {
+    clock: { now: NOW },
+    tip: 100n,
+    blocks: [delivered(0)] as Block[],
+    adjudicators: [
+      { address: JUDGE_A, active: true },
+      { address: JUDGE_B, active: true },
+    ],
+    events: [] as ReceiptEvent[],
+    outcomes: new Map<string, CallOutcome>(),
+    submitted: [] as Submitted[],
+    nextTx: 0,
+    deny: null as DenyReason | null,
+  };
+}
+type World = ReturnType<typeof world>;
+
+/** The contract's rule for a decision: match on satisfied, verdict and confidence. */
+function contractOutcome(f: Submitted['fields']): 'Accepted' | 'Rejected' | 'Undetermined' {
+  if (f.satisfied && f.verdict === 'Delivered' && f.confidence === 'High') return 'Accepted';
+  if (!f.satisfied && f.verdict === 'NotDelivered' && f.confidence === 'High') return 'Rejected';
+  return 'Undetermined';
+}
+
+function fakeSubmit(w: World) {
+  return async (fields: Submitted['fields'], judge: JudgeName): Promise<string> => {
+    w.submitted.push({ fields, judge });
+    w.tip += 1n;
+    const transactionHash = `tx${String(++w.nextTx).padStart(4, '0')}`;
+    if (w.deny !== null) {
+      w.outcomes.set(transactionHash, { ok: false, reason: w.deny, block: fields.block });
+      return transactionHash;
+    }
+    const block = w.blocks.find((b) => b.id === fields.block);
+    if (!block) throw new Error(`the fake chain has no block ${fields.block}`);
+    const role: Role = block.ruling === null ? 'First' : 'Appeal';
+    const outcome = contractOutcome(fields);
+    const adjudicator = judge === 'judgeA' ? JUDGE_A : JUDGE_B;
+    if (role === 'First' && outcome !== 'Undetermined') {
+      block.ruling = { decisionId: fields.decisionId, adjudicator, outcome, windowEnd: new Date(w.clock.now.getTime() + 48 * HOUR) };
+    }
+    if (role === 'Appeal') {
+      if (block.appeal === null || block.appeal.outcome !== null) {
+        w.outcomes.set(transactionHash, { ok: false, reason: 'AlreadyDecided', block: fields.block });
+        return transactionHash;
+      }
+      if (outcome !== 'Undetermined') {
+        block.appeal = { ...block.appeal, decisionId: fields.decisionId, outcome, adjudicator };
+      }
+    }
+    const event: ReceiptEvent = {
+      name: 'DecisionRecorded',
+      block: fields.block,
+      role,
+      decisionId: fields.decisionId,
+      outcome,
+      evidenceHash: fields.evidenceHash,
+      blockHeight: w.tip,
+      blockTime: w.clock.now,
+      transactionHash,
+    };
+    w.events.push(event);
+    w.outcomes.set(transactionHash, { ok: true, events: [event] });
+    return transactionHash;
+  };
+}
+
+function depsFor(w: World, model: Model, overrides: Partial<JudgeDeps> = {}): JudgeDeps {
+  return {
+    readState: async () => ({ blocks: w.blocks, adjudicators: w.adjudicators }) as Pick<ContractState, 'blocks' | 'adjudicators'>,
+    chainTip: async () => w.tip,
+    submitDecision: fakeSubmit(w),
+    outcomeOf: async (transactionHash) => {
+      const outcome = w.outcomes.get(transactionHash);
+      if (!outcome) throw new Error(`no outcome for ${transactionHash}`);
+      return outcome;
+    },
+    readEvents: async (from, to) => w.events.filter((e) => e.blockHeight >= from && e.blockHeight <= to),
+    briefText: (sha) => (sha === BRIEF_HASH ? BRIEF : null),
+    deliveryFile: (sha) => (sha === DELIVERY_HASH ? DELIVERY_FILE : null),
+    model,
+    now: () => w.clock.now,
+    judges: JUDGES,
+    log: () => {},
+    ...overrides,
+  };
+}
+
+function row(blockId = 0, role: Role = 'First'): Record<string, unknown> {
+  return db().prepare('SELECT * FROM judgments WHERE block_id = ? AND role = ?').get(blockId, role) as Record<string, unknown>;
+}
+
+function insertPending(role: Role, decisionId: string, fromHeight: bigint, attempts = 1): void {
+  db()
+    .prepare(
+      `INSERT INTO judgments (block_id, role, delivery_hash, policy_version, state, attempts, decision_id, evidence_hash, model_id, prompt_version, temperature, raw_output, from_height, updated_at)
+       VALUES (?, ?, ?, ?, 'pending', ?, ?, NULL, 'fake-model', 'judge-v3.0', 0, '', ?, ?)`,
+    )
+    .run(0, role, DELIVERY_HASH, POLICY_VERSION, attempts, decisionId, Number(fromHeight), NOW.toISOString());
+}
+
+test('parser_maps_bad_output_to_undetermined', async () => {
+  assert.deepEqual(parseJudgment(GOOD), { satisfied: true, verdict: 'delivered', confidence: 'high' });
+  const bad = [
+    JSON.stringify({ satisfied: true, verdict: 'delivered', confidence: 'high', note: 'extra key' }),
+    JSON.stringify({ satisfied: 'Yes', verdict: 'delivered', confidence: 'high' }),
+    `Sure, here is my answer: ${GOOD}`,
+    '',
+    'the delivery looks fine to me',
+  ];
+  for (const raw of bad) assert.equal(parseJudgment(raw), null, raw);
+  for (const raw of bad) {
+    useDatabase(':memory:'); // each answer starts with no stored attempts
+    const w = world();
+    const results = await judgeOnce(depsFor(w, fakeModel([raw])));
+    assert.equal(results[0].state, 'undetermined', raw);
+    assert.equal(results[0].outcome, 'Undetermined', raw);
+    assert.equal(w.submitted[0].fields.satisfied, false, raw);
+    assert.equal(w.submitted[0].fields.verdict, 'Unclear', raw);
+    assert.equal(w.submitted[0].fields.confidence, 'Low', raw);
+    assert.equal(w.blocks[0].ruling, null, raw);
+  }
+});
+
+test('outcome_mapping_matches_the_contract', () => {
+  assert.equal(outcomeFor({ satisfied: true, verdict: 'delivered', confidence: 'high' }), 'Accepted');
+  assert.equal(outcomeFor({ satisfied: false, verdict: 'not_delivered', confidence: 'high' }), 'Rejected');
+  assert.equal(outcomeFor({ satisfied: true, verdict: 'delivered', confidence: 'low' }), 'Undetermined');
+  assert.equal(outcomeFor({ satisfied: false, verdict: 'not_delivered', confidence: 'low' }), 'Undetermined');
+  assert.equal(outcomeFor({ satisfied: true, verdict: 'unclear', confidence: 'high' }), 'Undetermined');
+  assert.equal(outcomeFor({ satisfied: false, verdict: 'delivered', confidence: 'high' }), 'Undetermined');
+  assert.equal(outcomeFor(null), 'Undetermined');
+});
+
+test('timeout_gives_undetermined_with_one_attempt', async () => {
+  const w = world();
+  const results = await judgeOnce(depsFor(w, fakeModel([new Error('the model timed out after 60000 ms')])));
+  assert.equal(results[0].state, 'undetermined');
+  assert.equal(row().attempts, 1);
+  assert.equal(w.submitted[0].fields.verdict, 'Unclear');
+});
+
+test('low_confidence_is_recorded_undetermined_and_judged_again', async () => {
+  const w = world();
+  const low = JSON.stringify({ satisfied: true, verdict: 'delivered', confidence: 'low' });
+  const model = fakeModel([low, GOOD]);
+  const deps = depsFor(w, model);
+  const first = await judgeOnce(deps);
+  assert.equal(first[0].outcome, 'Undetermined');
+  assert.equal(w.blocks[0].ruling === null, true, 'an undetermined first ruling leaves the block without a ruling');
+  const second = await judgeOnce(deps);
+  assert.equal(second[0].outcome, 'Accepted');
+  assert.equal(w.blocks[0].ruling?.outcome, 'Accepted');
+  assert.equal(model.calls.length, 2);
+});
+
+test('two_runs_make_one_model_call', async () => {
+  const w = world();
+  const model = fakeModel([GOOD]);
+  const deps = depsFor(w, model);
+  const first = await judgeOnce(deps);
+  assert.equal(first[0].state, 'recorded');
+  assert.equal(first[0].outcome, 'Accepted');
+  // A stale read of the chain shows the block without its ruling. The stored row still stops a second call.
+  w.blocks[0].ruling = null;
+  await judgeOnce(deps);
+  assert.equal(model.calls.length, 1);
+  assert.equal(w.submitted.length, 1);
+});
+
+test('undetermined_retried_three_times', async () => {
+  const w = world();
+  const model = fakeModel(['no', 'no', 'no', 'no', 'no']);
+  const deps = depsFor(w, model);
+  for (let run = 0; run < 5; run++) await judgeOnce(deps);
+  assert.equal(JUDGE_MAX_ATTEMPTS, 3);
+  assert.equal(model.calls.length, JUDGE_MAX_ATTEMPTS);
+  assert.equal(w.submitted.length, JUDGE_MAX_ATTEMPTS);
+  assert.equal(row().attempts, JUDGE_MAX_ATTEMPTS);
+  assert.equal(row().state, 'undetermined');
+});
+
+test('undetermined_appeal_is_retried_three_times_then_stays_open', async () => {
+  const w = world();
+  w.blocks[0] = ruled('Accepted', new Date(NOW.getTime() + 72 * HOUR));
+  const model = fakeModel(['no', 'no', 'no', 'no']);
+  const deps = depsFor(w, model);
+  for (let run = 0; run < 4; run++) await judgeOnce(deps);
+  assert.equal(model.calls.length, JUDGE_MAX_ATTEMPTS);
+  assert.equal(w.submitted.length, JUDGE_MAX_ATTEMPTS);
+  assert.equal(new Set(w.submitted.map((s) => s.fields.decisionId)).size, JUDGE_MAX_ATTEMPTS, 'each try uses a fresh decision id');
+  assert.equal(row(0, 'Appeal').state, 'undetermined');
+  assert.equal(row(0, 'Appeal').attempts, JUDGE_MAX_ATTEMPTS);
+  assert.equal(w.blocks[0].appeal?.outcome, null, 'an undetermined appeal ruling leaves the appeal open');
+});
+
+test('non_text_upload_makes_no_model_call', async () => {
+  const cases: Array<{ name: string; file: { contentType: string; bytes: Uint8Array }; hash?: string }> = [
+    { name: 'a PDF', file: { contentType: 'application/pdf', bytes: DELIVERY_FILE.bytes } },
+    { name: 'text labelled text/plain but not UTF-8', file: { contentType: 'text/plain', bytes: new Uint8Array([0xff, 0xfe, 0x00]) }, hash: sha256Hex(new Uint8Array([0xff, 0xfe, 0x00])) },
+  ];
+  for (const c of cases) {
+    useDatabase(':memory:'); // each case starts with no stored attempts
+    const w = world();
+    if (c.hash) w.blocks[0].deliveryHash = c.hash;
+    const model = fakeModel([GOOD], 0);
+    const results = await judgeOnce(depsFor(w, model, { deliveryFile: (sha) => (sha === (c.hash ?? DELIVERY_HASH) ? c.file : null) }));
+    assert.equal(model.calls.length, 0, c.name);
+    assert.equal(results[0].outcome, 'Rejected', c.name);
+    assert.equal(results[0].reason, 'the delivery is not plain text or Markdown in UTF-8', c.name);
+    assert.equal(w.submitted[0].fields.satisfied, false, c.name);
+    assert.equal(w.submitted[0].fields.verdict, 'NotDelivered', c.name);
+    assert.equal(w.submitted[0].fields.confidence, 'High', c.name);
+    assert.equal(w.blocks[0].ruling?.outcome, 'Rejected', c.name);
+    assert.equal(row().temperature, null, c.name); // no model call, so no temperature was sent
+  }
+});
+
+test('unstored_delivery_is_rejected_without_model_call', async () => {
+  const w = world();
+  w.blocks[0].deliveredAt = new Date(NOW.getTime() - JUDGE_UPLOAD_GRACE_MS); // the upload grace has passed
+  const model = fakeModel([GOOD], 0);
+  const results = await judgeOnce(depsFor(w, model, { deliveryFile: () => null }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(results[0].outcome, 'Rejected');
+  assert.equal(results[0].reason, 'the delivery file is not stored');
+  assert.equal(w.submitted[0].fields.verdict, 'NotDelivered');
+  assert.equal(w.submitted[0].fields.confidence, 'High');
+  assert.equal(w.blocks[0].ruling?.outcome, 'Rejected');
+});
+
+test('a_file_still_uploading_waits_out_the_grace', async () => {
+  const w = world();
+  const model = fakeModel([GOOD], 0);
+  // The file is still missing when the judge first looks, so the judge waits for it.
+  w.clock.now = new Date(NOW.getTime() + 20_000);
+  assert.deepEqual(await judgeOnce(depsFor(w, model, { deliveryFile: () => null })), []);
+  assert.equal(w.submitted.length, 0);
+  assert.equal(model.calls.length, 0);
+  // The file arrives inside the grace, and the judge rules on its content.
+  const results = await judgeOnce(depsFor(w, model));
+  assert.equal(results[0].outcome, 'Accepted');
+  assert.equal(model.calls.length, 1);
+});
+
+test('empty_delivery_is_rejected_without_model_call', async () => {
+  const empty = new Uint8Array(0);
+  const emptyHash = sha256Hex(empty);
+  const emptyFile = { contentType: 'text/plain', bytes: empty };
+  const w = world();
+  w.blocks[0].deliveryHash = emptyHash;
+  const model = fakeModel([GOOD], 0);
+  const results = await judgeOnce(depsFor(w, model, { deliveryFile: (sha) => (sha === emptyHash ? emptyFile : null) }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(results[0].outcome, 'Rejected');
+  assert.equal(results[0].reason, 'the delivery is empty');
+  assert.equal(w.blocks[0].ruling?.outcome, 'Rejected');
+});
+
+test('hash_mismatch_stays_undetermined', async () => {
+  const w = world();
+  const model = fakeModel([GOOD], 0);
+  const other = { contentType: 'text/markdown', bytes: new TextEncoder().encode('other text') };
+  const results = await judgeOnce(depsFor(w, model, { deliveryFile: (sha) => (sha === DELIVERY_HASH ? other : null) }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(results[0].outcome, 'Undetermined');
+  assert.equal(w.submitted[0].fields.verdict, 'Unclear');
+  assert.equal(w.blocks[0].ruling, null);
+});
+
+test('missing_brief_stays_undetermined', async () => {
+  const w = world();
+  const model = fakeModel([GOOD], 0);
+  const results = await judgeOnce(depsFor(w, model, { briefText: () => null }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(results[0].outcome, 'Undetermined');
+  assert.equal(w.submitted[0].fields.verdict, 'Unclear');
+  assert.equal(w.blocks[0].ruling, null);
+});
+
+test('restart_with_recorded_event_makes_no_resubmission', async () => {
+  const w = world();
+  w.tip = 101n; // the chain has moved past the block that holds the event
+  const decisionId = 'aa'.repeat(32);
+  insertPending('First', decisionId, 100n);
+  w.events.push({
+    name: 'DecisionRecorded',
+    block: 0,
+    role: 'First',
+    decisionId,
+    outcome: 'Accepted',
+    evidenceHash: 'cc'.repeat(32),
+    blockHeight: 101n,
+    blockTime: NOW,
+    transactionHash: 'tx-before-restart',
+  });
+  const model = fakeModel([]);
+  const results = await judgeOnce(depsFor(w, model));
+  assert.equal(results[0].state, 'recorded');
+  assert.equal(results[0].outcome, 'Accepted');
+  assert.equal(w.submitted.length, 0);
+  assert.equal(model.calls.length, 0);
+});
+
+test('restart_without_an_event_resubmits_under_a_new_id', async () => {
+  const w = world();
+  const oldId = 'bb'.repeat(32);
+  insertPending('First', oldId, 100n);
+  const model = fakeModel([GOOD]);
+  const results = await judgeOnce(depsFor(w, model));
+  assert.equal(results[0].state, 'recorded');
+  assert.equal(w.submitted.length, 1);
+  assert.notEqual(w.submitted[0].fields.decisionId, oldId);
+  assert.equal(row().attempts, 2);
+});
+
+test('submitted_decision_carries_the_binding_and_expiry', async () => {
+  const w = world();
+  await judgeOnce(depsFor(w, fakeModel([GOOD])));
+  const f = w.submitted[0].fields;
+  assert.equal(w.submitted[0].judge, 'judgeA');
+  assert.equal(f.block, 0);
+  assert.equal(f.deliveryHash, DELIVERY_HASH);
+  assert.equal(f.briefHash, BRIEF_HASH);
+  assert.equal(f.policyVersion, POLICY_VERSION);
+  assert.equal(f.expiry.getTime(), NOW.getTime() + JUDGE_DECISION_MINUTES * 60_000);
+  assert.match(f.decisionId, /^[0-9a-f]{64}$/);
+  assert.match(f.evidenceHash, /^[0-9a-f]{64}$/);
+});
+
+test('a_refused_decision_is_not_retried', async () => {
+  const w = world();
+  w.deny = 'NotDelivered';
+  const model = fakeModel([GOOD, GOOD]);
+  const deps = depsFor(w, model);
+  const first = await judgeOnce(deps);
+  assert.equal(first[0].state, 'refused');
+  assert.equal(first[0].reason, 'NotDelivered');
+  const second = await judgeOnce(deps);
+  assert.deepEqual(second, []);
+  assert.equal(w.submitted.length, 1);
+  assert.equal(model.calls.length, 1);
+});
+
+test('the_judgment_records_the_temperature_the_model_was_sent', async () => {
+  for (const temperature of [null, 0]) {
+    useDatabase(':memory:'); // each run starts with no stored attempts
+    const w = world();
+    await judgeOnce(depsFor(w, fakeModel([GOOD], temperature)));
+    assert.equal(row().temperature, temperature);
+  }
+});
+
+test('evidence_hash_ignores_key_order', () => {
+  assert.equal(
+    evidenceHash({ a: 1, b: { c: 2, d: [3, { e: 4, f: 5 }] } }),
+    evidenceHash({ b: { d: [3, { f: 5, e: 4 }], c: 2 }, a: 1 }),
+  );
+  assert.notEqual(evidenceHash({ a: 1 }), evidenceHash({ a: 2 }));
+});
+
+test('no_ruling_after_decision_deadline_minus_60s', async () => {
+  // Exactly 60 s before the deadline is already too late: no model call and no submission.
+  let w = world();
+  w.blocks[0].decisionDeadline = new Date(NOW.getTime() + CUTOFF_MS);
+  let model = fakeModel([GOOD]);
+  assert.deepEqual(await judgeOnce(depsFor(w, model)), []);
+  assert.equal(model.calls.length, 0);
+  assert.equal(w.submitted.length, 0);
+
+  // One second more than that, and the ruling goes in.
+  useDatabase(':memory:');
+  w = world();
+  w.blocks[0].decisionDeadline = new Date(NOW.getTime() + CUTOFF_MS + 1_000);
+  model = fakeModel([GOOD]);
+  const results = await judgeOnce(depsFor(w, model));
+  assert.equal(results[0].state, 'recorded');
+  assert.equal(w.submitted.length, 1);
+});
+
+test('an_answer_that_comes_after_the_cutoff_is_kept_but_not_sent', async () => {
+  const w = world();
+  w.blocks[0].decisionDeadline = new Date(NOW.getTime() + 2 * CUTOFF_MS);
+  const slow: Model = {
+    id: 'slow-model',
+    temperature: null,
+    complete: async () => {
+      w.clock.now = new Date(NOW.getTime() + CUTOFF_MS + 1_000); // the answer arrives after the cutoff
+      return GOOD;
+    },
+  };
+  const results = await judgeOnce(depsFor(w, slow));
+  assert.equal(results[0].state, 'refused');
+  assert.equal(w.submitted.length, 0);
+  assert.equal(row().state, 'refused');
+  assert.equal(row().raw_output, GOOD);
+});
+
+test('first_ruling_uses_the_first_active_judge', async () => {
+  const w = world();
+  w.adjudicators[0].active = false; // judgeA is revoked
+  await judgeOnce(depsFor(w, fakeModel([GOOD])));
+  assert.equal(w.submitted[0].judge, 'judgeB');
+});
+
+test('payee_is_never_the_judge', async () => {
+  const w = world();
+  w.adjudicators.push({ address: PAYEE, active: true });
+  await judgeOnce(depsFor(w, fakeModel([GOOD]), { judges: [{ name: 'judgeA', address: PAYEE }, { name: 'judgeB', address: JUDGE_B }] }));
+  assert.equal(w.submitted[0].judge, 'judgeB');
+});
+
+test('approved_block_gets_no_ruling', async () => {
+  const w = world();
+  w.blocks[0].status = 'Approved';
+  const model = fakeModel([GOOD]);
+  assert.deepEqual(await judgeOnce(depsFor(w, model)), []);
+  assert.equal(model.calls.length, 0);
+});
+
+test('appeal_uses_other_judge', async () => {
+  const w = world();
+  w.blocks[0] = ruled('Accepted', new Date(NOW.getTime() + 72 * HOUR));
+  const results = await judgeOnce(depsFor(w, fakeModel([BAD])));
+  assert.equal(results[0].role, 'Appeal');
+  assert.equal(results[0].outcome, 'Rejected');
+  assert.equal(w.submitted[0].judge, 'judgeB');
+  assert.equal(w.blocks[0].appeal?.outcome, 'Rejected');
+  assert.equal(w.blocks[0].appeal?.adjudicator, JUDGE_B);
+});
+
+test('appeal_prompt_excludes_first_ruling', async () => {
+  const first = world();
+  const firstModel = fakeModel([BAD]);
+  await judgeOnce(depsFor(first, firstModel)); // a first ruling on the same brief and delivery
+  const w = world();
+  w.blocks[0] = ruled('Accepted', new Date(NOW.getTime() + 72 * HOUR));
+  const model = fakeModel([BAD]);
+  await judgeOnce(depsFor(w, model));
+  assert.equal(model.calls.length, 1);
+  assert.equal(model.calls[0], firstModel.calls[0], 'the appeal sees the same brief and delivery in the same prompt');
+  assert.ok(!model.calls[0].includes('ff'.repeat(32)), 'the first decision id is not in the prompt');
+  assert.ok(!model.calls[0].includes(JUDGE_A), 'the first judge is not named in the prompt');
+});
+
+test('appeal_no_ruling_after_its_deadline_minus_60s', async () => {
+  const w = world();
+  w.blocks[0] = ruled('Accepted', new Date(NOW.getTime() + CUTOFF_MS));
+  const model = fakeModel([BAD]);
+  assert.deepEqual(await judgeOnce(depsFor(w, model)), []);
+  assert.equal(model.calls.length, 0);
+  assert.equal(w.submitted.length, 0);
+});
+
+test('appeal_waits_when_no_other_judge_is_active', async () => {
+  const w = world();
+  w.blocks[0] = ruled('Accepted', new Date(NOW.getTime() + 72 * HOUR));
+  w.adjudicators[1].active = false; // judgeB is revoked, so only the first judge is left
+  const model = fakeModel([BAD]);
+  assert.deepEqual(await judgeOnce(depsFor(w, model)), []);
+  assert.equal(model.calls.length, 0);
+  assert.equal(w.submitted.length, 0);
+});
+
+test('ruled_block_without_an_appeal_gets_no_ruling', async () => {
+  const w = world();
+  w.blocks[0] = ruled('Accepted', null);
+  const model = fakeModel([BAD]);
+  assert.deepEqual(await judgeOnce(depsFor(w, model)), []);
+  assert.equal(model.calls.length, 0);
+});
+
+test('first_and_appeal_rows_are_kept_apart', async () => {
+  const w = world();
+  await judgeOnce(depsFor(w, fakeModel([GOOD])));
+  assert.equal(row(0, 'First').state, 'recorded');
+  w.blocks[0].appeal = { byPayee: false, deadline: new Date(NOW.getTime() + 72 * HOUR), decisionId: null, outcome: null, adjudicator: null };
+  const results = await judgeOnce(depsFor(w, fakeModel([BAD])));
+  assert.equal(results[0].role, 'Appeal');
+  assert.equal(row(0, 'First').state, 'recorded');
+  assert.equal(row(0, 'Appeal').state, 'recorded');
+  assert.equal((db().prepare('SELECT COUNT(*) AS n FROM judgments WHERE block_id = 0').get() as { n: number }).n, 2);
+});

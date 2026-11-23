@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payout blocks: owner</title>
+  <style>
+    :root { --ink: #1c2430; --muted: #5d6876; --line: #d8dee6; --bg: #f4f6f8; --accent: #1d5fd1; --bad: #b42318; --good: #067647; --warn: #fef3f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+    main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+    nav { margin-bottom: 20px; font-size: 14px; }
+    nav a { color: var(--accent); margin-right: 18px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .lead { margin: 0 0 20px; color: var(--muted); }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    form { display: grid; gap: 12px; margin: 0; }
+    .fields { display: grid; grid-template-columns: 2fr 1fr 1.3fr auto; gap: 12px; align-items: end; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .inline { grid-template-columns: 1fr auto; align-items: end; }
+    @media (max-width: 760px) { .fields, .two, .inline { grid-template-columns: 1fr; } }
+    label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+    input, textarea { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; min-width: 0; }
+    textarea { resize: vertical; }
+    button { font: inherit; padding: 8px 14px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+    button.secondary { background: #fff; color: var(--accent); margin: 2px 4px 2px 0; }
+    button:disabled { opacity: .55; cursor: default; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    dl.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; margin: 0 0 4px; }
+    dl.status dt { font-size: 12px; color: var(--muted); }
+    dl.status dd { margin: 0; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #eef2f6; font-size: 12px; margin: 0 4px 4px 0; }
+    .pill.overdue { background: var(--warn); color: var(--bad); }
+    .msg { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; }
+    .msg.good { color: var(--good); }
+    .msg.bad { color: var(--bad); }
+    .note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+    .empty { color: var(--muted); }
+    ul.notes { margin: 0; padding-left: 20px; font-size: 14px; }
+    ul.notes li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="/owner.html">Owner</a><a href="/payee.html">Payee</a><a href="/decisions.html">Decisions</a><a href="/receipts.csv">Receipts (CSV)</a></nav>
+  <h1>Payout blocks: owner</h1>
+  <p class="lead">Create a block of CCD for a payee. Approve delivered work before a judge rules, or let the judges decide. The agent releases the payment when the contract allows it. Testnet only.</p>
+
+  <section>
+    <h2>Contract</h2>
+    <dl class="status" id="status"><dt>Loading</dt><dd>Reading the contract...</dd></dl>
+    <div class="actions" style="margin-top: 12px">
+      <button id="toggle-pause" type="button" class="secondary">Pause for 72 hours</button>
+    </div>
+    <p class="note">A pause stops new blocks, releases, and settlements. It ends by itself after 72 hours. Deadlines keep running during a pause, and you can pause again when it ends.</p>
+    <p class="note">The owner calls on this page are signed by the owner test key on this server.</p>
+    <p id="status-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>New block</h2>
+    <form id="create">
+      <label>Brief for the payee <textarea name="briefText" required maxlength="20000" rows="3" placeholder="What the payee must deliver"></textarea></label>
+      <div class="fields">
+        <label>Payee account <input name="payee" required autocomplete="off" spellcheck="false" placeholder="Concordium account address"></label>
+        <label>Amount (CCD, up to 10) <input name="amountCcd" required inputmode="decimal" placeholder="10"></label>
+        <label>Due date (your time) <input name="due" type="datetime-local" required></label>
+        <button type="submit">Create block</button>
+      </div>
+      <div class="two">
+        <label>Review window (seconds, 60 to 604800) <input name="windowSeconds" inputmode="numeric" value="172800"></label>
+        <label>Decision time (seconds, 60 to 604800) <input name="decisionSeconds" inputmode="numeric" value="259200"></label>
+      </div>
+    </form>
+    <p class="note">The review window is how long the losing side may appeal a judgment, counted from the judgment. The decision time is how long the judges have to rule, counted from delivery. Blank fields use the defaults: 48 hours and 72 hours.</p>
+    <p id="create-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Blocks</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Status</th><th>Payee</th><th>Amount</th><th>Terms</th><th>Next step</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Loading blocks...</td></tr></tbody>
+    </table>
+    <p id="blocks-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Withdraw</h2>
+    <form id="withdraw" class="inline">
+      <label>Free CCD to the owner account <input name="amountCcd" inputmode="decimal" placeholder="1"></label>
+      <button type="submit">Withdraw</button>
+    </form>
+    <p id="withdraw-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Judges</h2>
+    <table>
+      <thead><tr><th>Account</th><th>State</th><th></th></tr></thead>
+      <tbody id="judge-rows"><tr><td colspan="3" class="empty">Loading...</td></tr></tbody>
+    </table>
+    <form id="judge" class="inline" style="margin-top: 14px">
+      <label>Add a judge account <input name="address" required autocomplete="off" spellcheck="false" placeholder="Concordium account address"></label>
+      <button type="submit">Add judge</button>
+    </form>
+    <p class="note">A revoked judge is not registered again. A ruling it made before the revocation still stands.</p>
+    <p id="judge-msg" class="msg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>What this demo does not show</h2>
+    <ul class="notes">
+      <li>The testnet identity has no real identity checks. A badge proves only what the test registry says.</li>
+      <li>This server holds the verifier key that signs badge attestations.</li>
+      <li>Judgments are advisory until a live model run passes.</li>
+      <li>The owner may register judges, and can force a 50/50 split by revoking judges or setting short decision times.</li>
+      <li>Owner approval works after the decision deadline, and pays the full amount.</li>
+      <li>A losing side's appeal ends in a 50/50 split if the appeal judges stay undetermined.</li>
+    </ul>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const REASONS = {
+    PerBlockMax: 'The block is above the per-block maximum.',
+    DailyCap: 'The release would go over the daily cap. It can go once older payouts leave the 24-hour window.',
+    Paused: 'The contract is paused.',
+    WindowOpen: 'The review window is still open.',
+    WindowClosed: 'The review window has closed.',
+    AppealOpen: 'An appeal is still open on this block.',
+    NotFinal: 'The block has no final outcome yet.',
+    NotDelivered: 'No delivery is recorded for this block.',
+    Replay: 'That decision id was already used.',
+    Expired: 'The decision had expired.',
+    StaleBinding: 'The delivery or the brief changed after the decision.',
+    PolicyVersion: 'The decision uses another policy version.',
+    AlreadyDecided: 'The block already has a judgment.',
+    AlreadyApproved: 'The block is already approved.',
+    AlreadyAppealed: 'The block already has an appeal.',
+    SameJudge: 'The appeal judge must differ from the first judge.',
+    JudgeIsPayee: 'The payee cannot judge its own block.',
+    PastDeadline: 'The decision deadline has passed.',
+    NoSecondJudge: 'No other active judge is registered for an appeal.',
+    DuePassed: 'The due date has passed.',
+    WrongStatus: 'The block is not in a state that allows this.',
+    NotParty: 'This side cannot appeal this judgment.',
+    UnknownBlock: 'There is no such block.',
+    BadTerms: 'The review window or decision time is outside the testnet range.',
+    RoleConflict: 'The payee cannot be the owner or a judge.',
+    InsufficientFreeBalance: 'The free balance is too small for this.',
+    NotAdmin: 'Only the owner can do this.',
+  };
+  let current = null;
+
+  async function call(method, path, body) {
+    const response = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || `The server answered ${response.status}.`);
+      error.details = data;
+      throw error;
+    }
+    return data;
+  }
+
+  function describe(error) {
+    const reason = error.details && error.details.reason;
+    if (reason) return `Refused by the contract: ${reason}. ${REASONS[reason] || ''}`.trim();
+    return error.message;
+  }
+
+  function show(el, text, good) {
+    el.textContent = text;
+    el.className = `msg ${good ? 'good' : 'bad'}`;
+  }
+
+  /** Runs one owner action, shows its result beside its own form, then reloads the contract state. */
+  async function act(el, work, done) {
+    try {
+      const reply = await work();
+      show(el, done(reply), true);
+    } catch (error) {
+      show(el, describe(error), false);
+      return;
+    }
+    await refresh().catch((error) => show($('status-msg'), `Could not reload the contract: ${error.message}`, false));
+  }
+
+  function simpleForm(formId, msgId, build, done) {
+    $(formId).addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const values = Object.fromEntries(new FormData(form));
+      const button = form.querySelector('button');
+      const [method, path, body] = build(values);
+      button.disabled = true;
+      act($(msgId), () => call(method, path, body), (reply) => {
+        form.reset();
+        return done(reply);
+      }).finally(() => {
+        button.disabled = false;
+      });
+    });
+  }
+
+  function formatSeconds(total) {
+    if (total >= 3600 && total % 3600 === 0) return `${total / 3600} hours`;
+    if (total >= 60 && total % 60 === 0) return `${total / 60} minutes`;
+    return `${total} seconds`;
+  }
+
+  /** A term from a text box: blank means the server's default. */
+  function termValue(text) {
+    const trimmed = text.trim();
+    return trimmed === '' ? undefined : Number(trimmed);
+  }
+
+  /** What happens next to a block, in words, from the state the server reports. */
+  function nextStep(block, now) {
+    const { status, ruling, appeal } = block;
+    if (status === 'Created') {
+      return block.overdue ? 'Past due. Anyone can refund it.' : `The payee accepts before ${when.format(new Date(block.due))}.`;
+    }
+    if (status === 'Accepted') {
+      return block.overdue ? 'Past due with no delivery. Anyone can refund it.' : `The payee delivers before ${when.format(new Date(block.due))}.`;
+    }
+    if (status === 'Delivered' && appeal) {
+      const deadline = new Date(appeal.deadline);
+      if (appeal.outcome === null) {
+        return now < deadline
+          ? `The appeal judgment is due by ${when.format(deadline)}. Undetermined at that time splits 50/50.`
+          : 'The appeal judgment is overdue. Anyone can settle it as a 50/50 split.';
+      }
+      return `Appeal ${appeal.outcome}. ${appeal.outcome === 'Accepted' ? 'Anyone can release it.' : 'Anyone can refund it.'}`;
+    }
+    if (status === 'Delivered' && ruling) {
+      const windowEnd = new Date(ruling.windowEnd);
+      const side = ruling.outcome === 'Accepted' ? 'The owner' : 'The payee';
+      const after = ruling.outcome === 'Accepted' ? 'anyone can release it' : 'anyone can refund it';
+      return now < windowEnd
+        ? `First judgment ${ruling.outcome}. ${side} may appeal until ${when.format(windowEnd)}.`
+        : `First judgment ${ruling.outcome}, with no appeal. From now on ${after}.`;
+    }
+    if (status === 'Delivered') {
+      const deadline = new Date(block.decisionDeadline);
+      return now < deadline
+        ? `Judges rule by ${when.format(deadline)}. Without a ruling the block splits 50/50.`
+        : 'No ruling by the decision deadline. Anyone can settle it as a 50/50 split.';
+    }
+    if (status === 'Approved') return 'Approved. Anyone can release it.';
+    if (status === 'Released') return 'Paid to the payee.';
+    if (status === 'Refunded') return 'Refunded to the owner.';
+    return 'Split 50/50 between the payee and the owner.';
+  }
+
+  /** The owner's actions on a block. The contract decides each one, and a refusal shows its reason. */
+  function actionsFor(block, now) {
+    const id = block.id;
+    const actions = [];
+    if (block.status === 'Created') {
+      actions.push(['Cancel', () => act($('blocks-msg'), () => call('POST', `/blocks/${id}/cancel`), () => `Block ${id} cancelled. Its amount is free again.`)]);
+    }
+    if (block.status === 'Accepted' && block.overdue) {
+      actions.push(['Refund', () => act($('blocks-msg'), () => call('POST', `/blocks/${id}/cancel`), () => `Block ${id} refunded. It was not delivered by the due date.`)]);
+    }
+    if (block.status === 'Delivered' && block.ruling === null) {
+      actions.push(['Approve release', () => act($('blocks-msg'), () => call('POST', `/blocks/${id}/approve`), (reply) => `Block ${id} approved (transaction ${reply.txHash}). Anyone can release it once the contract allows.`)]);
+    }
+    if (block.status === 'Delivered' && block.ruling && block.ruling.outcome === 'Accepted' && block.appeal === null && now < new Date(block.ruling.windowEnd)) {
+      actions.push(['Appeal', () => act($('blocks-msg'), () => call('POST', `/blocks/${id}/appeal`, { by: 'owner' }), (reply) => `Appeal filed on block ${id} (transaction ${reply.txHash}).`)]);
+    }
+    return actions;
+  }
+
+  function cell(text, className) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  }
+
+  function statusCell(block) {
+    const td = document.createElement('td');
+    const status = document.createElement('span');
+    status.className = 'pill';
+    status.textContent = block.status;
+    td.append(status);
+    if (block.overdue) {
+      const late = document.createElement('span');
+      late.className = 'pill overdue';
+      late.textContent = 'overdue';
+      td.append(late);
+    }
+    return td;
+  }
+
+  function termsCell(block) {
+    const td = document.createElement('td');
+    td.append(
+      document.createTextNode(`Due ${when.format(new Date(block.due))}`),
+      document.createElement('br'),
+      document.createTextNode(`Review ${formatSeconds(block.windowMs / 1000)}, decision ${formatSeconds(block.decisionMs / 1000)}`),
+    );
+    return td;
+  }
+
+  function actionCell(block, now) {
+    const td = document.createElement('td');
+    for (const [label, run] of actionsFor(block, now)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        run().finally(() => {
+          button.disabled = false;
+        });
+      });
+      td.append(button);
+    }
+    return td;
+  }
+
+  function renderStatus(state) {
+    const items = [
+      ['Contract', state.paused ? `Paused until ${when.format(new Date(state.pausedUntil))}` : 'Running'],
+      ['Per-block maximum', `${state.perBlockMaxCcd} CCD`],
+      ['Daily cap (rolling 24 hours)', `${state.dailyCapCcd} CCD`],
+      ['Free balance', `${state.freeBalanceCcd} CCD`],
+      ['Active judges', String(state.judges.filter((judge) => judge.active).length)],
+      ['Policy version', String(state.policyVersion)],
+    ];
+    const list = $('status');
+    list.replaceChildren();
+    for (const [label, value] of items) {
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      list.append(dt, dd);
+    }
+    $('toggle-pause').textContent = state.paused ? 'Resume now' : 'Pause for 72 hours';
+  }
+
+  function renderBlocks(blocks, now) {
+    const rows = $('rows');
+    rows.replaceChildren();
+    if (blocks.length === 0) {
+      const tr = document.createElement('tr');
+      const td = cell('No blocks yet. Create one above.', 'empty');
+      td.colSpan = 7;
+      tr.append(td);
+      rows.append(tr);
+      return;
+    }
+    for (const block of [...blocks].sort((a, b) => b.id - a.id)) {
+      const tr = document.createElement('tr');
+      tr.append(
+        cell(String(block.id)),
+        statusCell(block),
+        cell(block.payee, 'mono'),
+        cell(`${block.amountCcd} CCD`),
+        termsCell(block),
+        cell(nextStep(block, now)),
+        actionCell(block, now),
+      );
+      rows.append(tr);
+    }
+  }
+
+  function renderJudges(list) {
+    const body = $('judge-rows');
+    body.replaceChildren();
+    if (list.length === 0) {
+      const tr = document.createElement('tr');
+      const td = cell('No judges registered.', 'empty');
+      td.colSpan = 3;
+      tr.append(td);
+      body.append(tr);
+      return;
+    }
+    for (const judge of list) {
+      const tr = document.createElement('tr');
+      const action = document.createElement('td');
+      if (judge.active) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary';
+        button.textContent = 'Revoke';
+        button.addEventListener('click', () => act($('judge-msg'), () => call('POST', `/judges/${judge.address}/revoke`), (reply) => `Judge revoked (transaction ${reply.txHash}). Its earlier rulings still stand.`));
+        action.append(button);
+      }
+      tr.append(cell(judge.address, 'mono'), cell(judge.active ? 'Active' : 'Revoked'), action);
+      body.append(tr);
+    }
+  }
+
+  async function refresh() {
+    const state = await call('GET', '/state');
+    current = state;
+    renderStatus(state);
+    renderBlocks(state.blocks, new Date());
+    renderJudges(state.judges);
+  }
+
+  $('create').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const due = new Date(values.due);
+    if (Number.isNaN(due.getTime())) {
+      show($('create-msg'), 'Enter a due date.', false);
+      return;
+    }
+    const button = form.querySelector('button');
+    button.disabled = true;
+    act($('create-msg'), () => call('POST', '/blocks', {
+      payee: values.payee.trim(),
+      amountCcd: values.amountCcd.trim(),
+      dueIso: due.toISOString(),
+      briefText: values.briefText,
+      windowSeconds: termValue(values.windowSeconds),
+      decisionSeconds: termValue(values.decisionSeconds),
+    }), (reply) => {
+      form.reset();
+      return `Block created (transaction ${reply.txHash}). It appears once the transaction finalizes.`;
+    }).finally(() => {
+      button.disabled = false;
+    });
+  });
+
+  simpleForm('withdraw', 'withdraw-msg', (v) => ['POST', '/withdraw', { amountCcd: v.amountCcd.trim() }], (reply) => `Withdrawn to the owner account (transaction ${reply.txHash}).`);
+  simpleForm('judge', 'judge-msg', (v) => ['POST', '/judges', { address: v.address.trim() }], (reply) => `Judge added (transaction ${reply.txHash}).`);
+
+  $('toggle-pause').addEventListener('click', () => {
+    if (!current) return;
+    const paused = !current.paused;
+    act($('status-msg'), () => call('POST', '/paused', { paused }), (reply) => (paused
+      ? `Paused until ${when.format(new Date(reply.pausedUntil))}. New blocks, releases, and settlements wait until then.`
+      : 'Pause ended. New blocks and releases can go through.'));
+  });
+
+  refresh().catch((error) => show($('status-msg'), `Could not load the contract: ${error.message}`, false));
+  setInterval(() => refresh().catch((error) => show($('status-msg'), `Could not refresh: ${error.message}`, false)), 5000);
+})();
+</script>
+</body>
+</html>

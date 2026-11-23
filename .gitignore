@@ -1,0 +1,8 @@
+.env
+*.keystore.json
+node_modules/
+target/
+concordium-out/
+app/data/
+app/keys/
+.superpowers/

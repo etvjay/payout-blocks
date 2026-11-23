@@ -1,0 +1,57 @@
+{
+  "deployRaw": {
+    "hash": "31489c807aa04b722b9d119f3fc4a76c41c9f903b7ef3d7e8ef593cebad1d3cc",
+    "result": "failed on chain, rejectReason ModuleNotWF",
+    "costMicroCcd": "240906501",
+    "module": "raw cargo build output wrapped by web-sdk as version 1; superseded by cargo concordium build"
+  },
+  "deploy": {
+    "hash": "31c70f8c0bd7b2738aa1b9c26804ae02a3d9905658480e76fd857033abe233c0",
+    "outcome": "success",
+    "rejectReason": null,
+    "versioned": false,
+    "bytes": 17134,
+    "wasmSha256": "f54b2fa419078f59839187de92c63061b9bd60b32f0ba38b9c6ecb249d793c2c",
+    "moduleRef": "5460b3182879921b653f3238b53859812a25af6e233dc43b8c8bf6ffba448f4b"
+  },
+  "init": {
+    "hash": "154f1b6630cd958c37d11f61259cae4564b197faa33908dd56812a00b62a091e",
+    "outcome": "success",
+    "rejectReason": null,
+    "index": "13107",
+    "subindex": "0"
+  },
+  "deposit": {
+    "hash": "fdd207b0fc6195a82ce335190a756a5286555f36248ff534bdab2d46a04ee079",
+    "outcome": "success",
+    "rejectReason": null,
+    "contractBalanceMicro": "100000000"
+  },
+  "nonAdminPay": {
+    "hash": "4611d088cf03524df428a486a54fa8f321a6db19639a01824fcf29840efcf46a",
+    "outcome": "reject",
+    "rejectReason": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13107\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"payout_spike.pay\",\"rejectReason\":-2,\"parameter\":\"51b8d6cb885991becec7e55b89db1ae3eed77d6bb0463c492f9134f00dd354e38096980000000000\"}",
+    "payeeDeltaMicro": "0",
+    "contractDeltaMicro": "0"
+  },
+  "adminPay": {
+    "hash": "e198afad0ff7e1e0ab96ba9aa405b2f6b4d70b712c40323e27e3eb1c0502adbb",
+    "outcome": "success",
+    "rejectReason": "null",
+    "payeeDeltaMicro": "10000000",
+    "expectedMicro": "10000000",
+    "pass": true
+  },
+  "sponsoredCall": {
+    "hash": "1d557a55a35fbf57bc3059c8936a36b066f91800e8b75caff0ddfa00eaad229f",
+    "outcome": "success",
+    "rejectReason": "null",
+    "summaryKeys": "index,energyCost,hash,type,cost,sender,sponsor,transactionType,events",
+    "agentDeltaMicro": "0",
+    "ownerDeltaMicro": "-5450882",
+    "pass": true
+  },
+  "contractBalanceMicro": "90000000",
+  "gateA": true,
+  "gateB": true
+}

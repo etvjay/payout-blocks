@@ -1,0 +1,109 @@
+{
+  "entries": [
+    {
+      "fields": {
+        "admin": "2xBpaHottqhwFZURMZW4uZduQvpxNDSy46iXMYs9kceNGaPpZX",
+        "daily_cap": 20000000,
+        "per_block_max": 10000000,
+        "policy_version": 3,
+        "verifier_key": "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12"
+      },
+      "hex": "0101010101010101010101010101010101010101010101010101010101010101030000008096980000000000002d3101000000002152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12",
+      "type": "InitParams"
+    },
+    {
+      "fields": {
+        "amount": 5000000,
+        "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "decision_ms": 259200000,
+        "due": 1800086400000,
+        "payee": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr",
+        "window_ms": 172800000
+      },
+      "hex": "0303030303030303030303030303030303030303030303030303030303030303404b4c000000000000ac821da3010000111111111111111111111111111111111111111111111111111111111111111100b84c0a000000000014730f00000000",
+      "type": "CreateBlockParams"
+    },
+    {
+      "fields": {
+        "attestation": null,
+        "id": 3
+      },
+      "hex": "030000000000000000",
+      "type": "AcceptParams"
+    },
+    {
+      "fields": {
+        "attestation": {
+          "badge_id": "JyP9VsLzkvyGx1Ti9UY4V",
+          "expiry": 1800000600000,
+          "signature": "c686604337bd6c3c29269e24f078fbf0acc16d4e4e239e8f93f8b5bfd476637930a2ae8b9d2f31a970a443b95b4dbd3b6deb060114f18ef546521fc652369b06"
+        },
+        "id": 3
+      },
+      "hex": "030000000000000001150000004a79503956734c7a6b767947783154693955593456c0776518a3010000c686604337bd6c3c29269e24f078fbf0acc16d4e4e239e8f93f8b5bfd476637930a2ae8b9d2f31a970a443b95b4dbd3b6deb060114f18ef546521fc652369b06",
+      "type": "AcceptParams"
+    },
+    {
+      "fields": {
+        "badge_id": "JyP9VsLzkvyGx1Ti9UY4V",
+        "expiry": 1800000600000,
+        "signature": "c686604337bd6c3c29269e24f078fbf0acc16d4e4e239e8f93f8b5bfd476637930a2ae8b9d2f31a970a443b95b4dbd3b6deb060114f18ef546521fc652369b06"
+      },
+      "hex": "150000004a79503956734c7a6b767947783154693955593456c0776518a3010000c686604337bd6c3c29269e24f078fbf0acc16d4e4e239e8f93f8b5bfd476637930a2ae8b9d2f31a970a443b95b4dbd3b6deb060114f18ef546521fc652369b06",
+      "type": "Attestation"
+    },
+    {
+      "fields": {
+        "hash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "id": 3
+      },
+      "hex": "03000000000000002222222222222222222222222222222222222222222222222222222222222222",
+      "type": "SubmitDeliveryParams"
+    },
+    {
+      "fields": {
+        "block": 3,
+        "brief_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "confidence": "High",
+        "decision_id": "4444444444444444444444444444444444444444444444444444444444444444",
+        "delivery_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "evidence_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+        "expiry": 1800001800000,
+        "policy_version": 3,
+        "satisfied": true,
+        "verdict": "Delivered"
+      },
+      "hex": "030000000000000044444444444444444444444444444444444444444444444444444444444444442222222222222222222222222222222222222222222222222222222222222222111111111111111111111111111111111111111111111111111111111111111103000000010000777777777777777777777777777777777777777777777777777777777777777740c77718a3010000",
+      "type": "SubmitDecisionParams"
+    },
+    {
+      "fields": {
+        "value": 7
+      },
+      "hex": "0700000000000000",
+      "type": "u64"
+    },
+    {
+      "fields": {
+        "value": true
+      },
+      "hex": "01",
+      "type": "bool"
+    },
+    {
+      "fields": {
+        "value": 5000000
+      },
+      "hex": "404b4c0000000000",
+      "type": "Amount"
+    },
+    {
+      "fields": {
+        "value": "2y57FyMyqAfY7X1SuSWJ5VMt1Z3ZgxbKt9w5mGoTwqA7YcpbXr"
+      },
+      "hex": "0303030303030303030303030303030303030303030303030303030303030303",
+      "type": "AccountAddress"
+    }
+  ],
+  "format": "One entry per parameter type. hex is the Concordium serialization of the value. fields holds the same values in the JSON form used by state-v3.json: u64 as numbers, amounts in micro CCD, timestamps in ms since the Unix epoch, hashes and keys as lowercase hex, accounts as base58."
+}
