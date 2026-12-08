@@ -59,8 +59,8 @@ const EVENTS: ReceiptEvent[] = [
   { name: 'Released', id: 4, payee: PAYEE, amountMicroCcd: 1_500_000n, deliveryHash: h('delivery-4'), path: 'Appeal', decisionId: h('appeal-decision-4'), ...at(46, 'appeal-release-4') },
 ];
 
-/** A chain that serves the events up to the requested block. The init block is set by the test, and so is the tip. */
-function chain(events: ReceiptEvent[], tip: bigint, initHeight = 5n) {
+/** A chain that serves the events up to the requested block. The test sets the tip. */
+function chain(events: ReceiptEvent[], tip: bigint) {
   const world = { tip };
   const reads: Array<[bigint, bigint]> = [];
   return {
@@ -71,9 +71,16 @@ function chain(events: ReceiptEvent[], tip: bigint, initHeight = 5n) {
       return events.filter((event) => event.blockHeight >= from && event.blockHeight <= to);
     },
     chainTip: async () => world.tip,
-    initHeight: async () => initHeight,
     readBlocks: async () => BLOCKS,
   };
+}
+
+/** A chain whose new cache starts at height 5, just before the fixture's first event. The test sets the tip after this. */
+async function startedChain(events: ReceiptEvent[]) {
+  const fake = chain(events, 5n);
+  useReceiptDeps(fake);
+  await syncReceipts();
+  return fake;
 }
 
 const csvLines = (): string[] => receiptsCsv().trimEnd().split('\n');
@@ -81,21 +88,24 @@ const csvLines = (): string[] => receiptsCsv().trimEnd().split('\n');
 beforeEach(() => useDatabase(':memory:'));
 
 test('syncReceipts is idempotent', async () => {
-  useReceiptDeps(chain(EVENTS, 50n));
-  assert.equal(await syncReceipts(), 5, 'the first sync stores one receipt per final payout');
+  const fake = await startedChain(EVENTS);
+  fake.world.tip = 50n;
+  assert.equal(await syncReceipts(), 5, 'the first sync after the start stores one receipt per final payout');
   const csv = receiptsCsv();
   assert.equal(await syncReceipts(), 0, 'a second sync over the same events stores nothing new');
   assert.equal(receiptsCsv(), csv);
 });
 
 test('receipts_columns_v3', async () => {
-  useReceiptDeps(chain(EVENTS, 50n));
+  const fake = await startedChain(EVENTS);
+  fake.world.tip = 50n;
   await syncReceipts();
   assert.equal(csvLines()[0], HEADER);
 });
 
 test('receipts_csv_has_one_row_per_final_payout', async () => {
-  useReceiptDeps(chain(EVENTS, 50n));
+  const fake = await startedChain(EVENTS);
+  fake.world.tip = 50n;
   await syncReceipts();
   assert.deepEqual(csvLines(), [
     HEADER,
@@ -108,7 +118,8 @@ test('receipts_csv_has_one_row_per_final_payout', async () => {
 });
 
 test('decisions_list_includes_appeals_and_splits', async () => {
-  useReceiptDeps(chain(EVENTS, 50n));
+  const fake = await startedChain(EVENTS);
+  fake.world.tip = 50n;
   await syncReceipts();
   const rows = decisionRows();
   assert.deepEqual(
@@ -134,18 +145,26 @@ test('decisions_list_includes_appeals_and_splits', async () => {
   assert.equal(appealRuling?.evidenceHash, h('evidence-appeal-2'));
 });
 
-test('syncReceipts starts at the init block, then reads from the block after the last tip', async () => {
+test('a new cache reads nothing when it starts, so blocks already final are left out', async () => {
+  const fake = chain(EVENTS, 50n);
+  useReceiptDeps(fake);
+  assert.equal(await syncReceipts(), 0, 'the start stores no receipts');
+  assert.deepEqual(fake.reads, [], 'no block up to the tip is read');
+  assert.equal(csvLines().length, 1, 'only the header is written');
+});
+
+test('a new cache starts at the chain tip, then reads from the block after it', async () => {
   const fake = chain(EVENTS, 12n);
   useReceiptDeps(fake);
   await syncReceipts();
   fake.world.tip = 13n;
   await syncReceipts();
-  assert.deepEqual(fake.reads.map(([from]) => from), [5n, 13n]);
+  assert.deepEqual(fake.reads.map(([from]) => from), [13n]);
 });
 
 test('an event above the last finalized block waits for the next sync', async () => {
-  const fake = chain(EVENTS, 12n);
-  useReceiptDeps(fake);
+  const fake = await startedChain(EVENTS);
+  fake.world.tip = 12n;
   await syncReceipts();
   assert.equal(csvLines().length, 2, 'only block 0 is final at height 12');
   fake.world.tip = 50n;
@@ -154,26 +173,30 @@ test('an event above the last finalized block waits for the next sync', async ()
 });
 
 test('syncReceipts reads the blocks in chunks of at most 20', async () => {
-  const fake = chain(EVENTS, 100n, 0n);
+  const fake = chain(EVENTS, 0n);
   useReceiptDeps(fake);
+  await syncReceipts(); // the new cache starts at height 0
+  fake.world.tip = 100n;
   await syncReceipts();
   assert.deepEqual(fake.reads, [
-    [0n, 19n],
-    [20n, 39n],
-    [40n, 59n],
-    [60n, 79n],
-    [80n, 99n],
-    [100n, 100n],
+    [1n, 20n],
+    [21n, 40n],
+    [41n, 60n],
+    [61n, 80n],
+    [81n, 100n],
   ]);
 });
 
 test('a failed read keeps the chunks stored before it, and the next sync resumes at the failed chunk', async () => {
-  const fake = chain(EVENTS, 30n, 0n);
+  const fake = chain(EVENTS, 0n);
+  useReceiptDeps(fake);
+  await syncReceipts(); // the new cache starts at height 0
+  fake.world.tip = 30n;
   let failed = false;
   useReceiptDeps({
     ...fake,
     readEvents: async (from: bigint, to: bigint) => {
-      if (from === 20n && !failed) {
+      if (from === 21n && !failed) {
         failed = true;
         throw new Error('gateway timeout');
       }
