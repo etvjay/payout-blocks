@@ -33,7 +33,7 @@ The event scan covered blocks 51109121 to 51109468 and found no events. The init
 - Block time: 2.0 s (600 blocks in 1,200 s).
 - `readState`: 265 ms. `readBlock` reads the whole state, so it costs the same: 363 ms.
 - Event scan: 96 s for 348 blocks, about 275 ms per block.
-- Scan from the init block to the tip, first run: 245 s for 891 blocks (log `task4-live.log`). Its cost grows with chain age, so the live check reads the last 300 blocks.
+- Scan from the init block to the tip, first run: 245 s for 891 blocks (log `task4-live.log`). Its cost grows with chain age, so the live check reads the last 300 blocks. A new receipts cache no longer makes this scan from the init block (since 8 Dec 2026).
 - Fetching one block's events: 157 ms when run alone, 29 ms with 8 running at once (one probe, 21 Nov).
 
 ## Not covered yet

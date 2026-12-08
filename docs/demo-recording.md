@@ -52,7 +52,13 @@ The fix was test-driven:
 
 The cache looked empty before the release because no contract event exists below block 51122998. The deploy (block 51108441) and init (block 51108444) are the only earlier transactions. The sync was behind the first event, not losing events.
 
-A cold cache reads every block from the contract's init block. After the restart, the measured pace was about 0.7 to 1.6 blocks a second, so the catch-up takes hours. Start the app early before recording.
+A new cache no longer reads from the contract's init block. Since 8 Dec 2026 it starts at the chain tip, so its receipts begin at that point. Start the app before the release you will show.
+
+## Receipts sync on 8 Dec 2026
+
+After block D's release at 18:00:56 UTC, every sync tick failed with `NOT NULL constraint failed: receipts.payee`, and the receipts CSV stopped at block 4. A receipt took the payee, the delivery hash, and the ruling ids from the cache's events only. A new cache starts at the chain tip, so the cache held no creation event for block D. A failed chunk rolled back and kept its cursor, so every tick failed the same way.
+
+The fix on branch `receipts-release-fix` takes those facts from the contract block when the cache holds no event for them. A test reproduced the failure first. On a copy of the live cache, the stalled chunk now syncs, and block D's receipt (id 3) is stored. The receipts for blocks 0 to 2 are not in the cache, because they were released before the cache started. See [e2e-results.md](e2e-results.md).
 
 ## Costs (testnet CCD)
 

@@ -10,7 +10,7 @@ Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no vo
 2. Check the agent's badge with `GET https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9VsLzkvyGx1Ti9UY4V`. It must show valid before recording.
 3. Have the CCDExplorer testnet link ready for the release transaction: `https://ccdexplorer.io/testnet/transaction/<hash>`.
 4. Use the v2 captures listed in `docs/live-browser-run.md` (`docs/screenshots/v2-live-*.png`, `v2-owner.png`, `v2-payee.png`, `v2-decisions.png`). Do not show the mocked captures.
-5. The receipts scene reads the app's cache. Before recording, check that `GET /receipts.csv` already lists the release you will show. A cold cache reads from the contract's init block and can take a long time to catch up, so start the app early.
+5. The receipts scene reads the app's cache. Before recording, check that `GET /receipts.csv` already lists the release you will show. A new cache starts at the chain tip, so it lists only releases made after it starts. Start the app before the release you show.
 
 ## Script
 
@@ -23,7 +23,7 @@ Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no vo
 | 1:35 to 1:55 | Owner page: approve. Then the release | Only an approved block can be released. The payee receives 2 CCD. |
 | 1:55 to 2:15 | Receipts CSV, then the release transaction on CCDExplorer | Every receipt carries the release transaction, so anyone can check it. |
 | 2:15 to 2:40 | A refusal: release before approval, or accept with an invalid badge | The contract and the badge check refuse what they should. |
-| 2:40 to 3:00 | Limits | Testnet only, a test identity, no approved model provider so judgments are advisory, and the app holds the owner's key and the verifier key in this demo. The go-live path is in the repository. |
+| 2:40 to 3:00 | Limits | Testnet only, a test identity, synthetic brief and delivery text, one live model ruling on testnet whose quality is not measured, and the app holds the owner's key and the verifier key in this demo. The go-live path is in the repository. |
 
 ## Notes
 
