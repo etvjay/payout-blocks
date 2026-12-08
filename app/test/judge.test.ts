@@ -222,12 +222,83 @@ test('outcome_mapping_matches_the_contract', () => {
   assert.equal(outcomeFor(null), 'Undetermined');
 });
 
-test('timeout_gives_undetermined_with_one_attempt', async () => {
+test('no_answer_sends_nothing_and_stays_pending', async () => {
   const w = world();
   const results = await judgeOnce(depsFor(w, fakeModel([new Error('the model timed out after 60000 ms')])));
-  assert.equal(results[0].state, 'undetermined');
+  assert.equal(results[0].state, 'pending');
+  assert.match(results[0].reason ?? '', /^the model did not answer/);
+  assert.equal(w.submitted.length, 0);
   assert.equal(row().attempts, 1);
+  assert.equal(row().state, 'pending');
+  assert.equal(row().decision_id, null);
+});
+
+test('no_answer_is_retried_on_the_next_pass', async () => {
+  const w = world();
+  const model = fakeModel([new Error('the model timed out after 60000 ms'), GOOD]);
+  const deps = depsFor(w, model);
+  await judgeOnce(deps);
+  const results = await judgeOnce(deps);
+  assert.equal(results[0].outcome, 'Accepted');
+  assert.equal(w.submitted.length, 1);
+  assert.equal(w.submitted[0].fields.verdict, 'Delivered');
+  assert.equal(row().attempts, 2);
+});
+
+test('three_no_answers_end_in_one_final_undetermined', async () => {
+  const w = world();
+  const outage = () => new Error('the Gemini API answered 503 (UNAVAILABLE)');
+  const model = fakeModel([outage(), outage(), outage(), outage()]);
+  const deps = depsFor(w, model);
+  for (let run = 0; run < 5; run++) await judgeOnce(deps);
+  assert.equal(model.calls.length, JUDGE_MAX_ATTEMPTS);
+  assert.equal(w.submitted.length, 1);
+  assert.equal(w.submitted[0].fields.satisfied, false);
   assert.equal(w.submitted[0].fields.verdict, 'Unclear');
+  assert.equal(w.submitted[0].fields.confidence, 'Low');
+  assert.equal(row().state, 'undetermined');
+  assert.equal(row().attempts, JUDGE_MAX_ATTEMPTS);
+});
+
+test('no_answer_after_the_cutoff_sends_nothing_and_is_refused', async () => {
+  const w = world();
+  const deadline = new Date(NOW.getTime() + 10 * 60_000);
+  w.blocks[0].decisionDeadline = deadline;
+  let calls = 0;
+  const model: Model = {
+    id: 'fake-model',
+    temperature: null,
+    complete: async () => {
+      calls++;
+      if (calls === 3) w.clock.now = new Date(deadline.getTime() - CUTOFF_MS + 1_000); // the third call runs past the cutoff
+      throw new Error('the model timed out after 60000 ms');
+    },
+  };
+  const deps = depsFor(w, model);
+  await judgeOnce(deps);
+  await judgeOnce(deps);
+  const results = await judgeOnce(deps);
+  assert.equal(results[0].state, 'refused');
+  assert.equal(results[0].reason, 'the model did not answer: the model timed out after 60000 ms; the cutoff has passed, so nothing was sent');
+  assert.equal(w.submitted.length, 0);
+  assert.equal(row().state, 'refused');
+  assert.equal(row().attempts, JUDGE_MAX_ATTEMPTS);
+});
+
+test('an_answer_that_does_not_parse_is_still_sent_as_undetermined', async () => {
+  const w = world();
+  const results = await judgeOnce(depsFor(w, fakeModel(['not json'])));
+  assert.equal(results[0].outcome, 'Undetermined');
+  assert.equal(w.submitted.length, 1);
+  assert.equal(w.submitted[0].fields.verdict, 'Unclear');
+  assert.equal(row().attempts, 1);
+});
+
+test('the_model_error_reaches_the_pending_reason', async () => {
+  const w = world();
+  const results = await judgeOnce(depsFor(w, fakeModel([new Error('the Gemini API answered 429 (RESOURCE_EXHAUSTED)')])));
+  assert.equal(results[0].state, 'pending');
+  assert.equal(results[0].reason, 'the model did not answer: the Gemini API answered 429 (RESOURCE_EXHAUSTED)');
 });
 
 test('low_confidence_is_recorded_undetermined_and_judged_again', async () => {

@@ -69,6 +69,8 @@ type Judged = {
   final: boolean;
   /** The model was not called, because the spend cap would be passed. Nothing is sent and no attempt is used. */
   notSent?: true;
+  /** The model did not answer at all (a timeout, an error, or an empty reply). Such an attempt sends nothing until its last try. */
+  noAnswer?: true;
 };
 type RecordedEvent = Extract<ContractEventData, { name: 'DecisionRecorded' }>;
 
@@ -217,6 +219,8 @@ async function attempt(block: Block, deliveryHash: string, target: Target, previ
   const judged = await judgeContent(block, deliveryHash, target.role, deps);
   if (judged.notSent) return { blockId: block.id, role: target.role, state: 'pending', reason: judged.reason };
   const attempts = judged.final ? JUDGE_MAX_ATTEMPTS : previous + 1;
+  // A no-answer attempt sends a decision only as the last try, which is then the one final Undetermined.
+  const submits = judged.noAnswer !== true || attempts >= JUDGE_MAX_ATTEMPTS;
   const evidence = evidenceHash({
     brief: judged.brief,
     briefHash: block.briefHash,
@@ -233,7 +237,7 @@ async function attempt(block: Block, deliveryHash: string, target: Target, previ
     role: target.role,
     deliveryHash,
     attempts,
-    decisionId,
+    decisionId: submits ? decisionId : null,
     evidenceHash: evidence,
     modelId: judged.modelId,
     temperature: judged.modelId === null ? null : deps.model.temperature,
@@ -242,9 +246,15 @@ async function attempt(block: Block, deliveryHash: string, target: Target, previ
     now,
   });
   if (!beforeCutoff(target.deadline, deps.now())) {
-    // The answer came after the cutoff. It stays on record, and nothing is sent.
+    // The attempt ended after the cutoff. It stays on record, and nothing is sent.
     setState(block.id, target.role, deliveryHash, 'refused', deps.now());
-    return { blockId: block.id, role: target.role, state: 'refused', reason: 'the answer came after the cutoff, so nothing was sent' };
+    const reason =
+      judged.noAnswer === true ? `${judged.reason}; the cutoff has passed, so nothing was sent` : 'the answer came after the cutoff, so nothing was sent';
+    return { blockId: block.id, role: target.role, state: 'refused', reason };
+  }
+  if (!submits) {
+    // No answer and tries remain. The row stays pending, and the next pass tries the model again.
+    return { blockId: block.id, role: target.role, state: 'pending', reason: judged.reason };
   }
   const fields: DecisionFields = {
     block: block.id,
@@ -335,6 +345,7 @@ async function judgeContent(block: Block, deliveryHash: string, role: DecisionRo
       modelId: deps.model.id,
       reason: `the model did not answer: ${messageOf(error)}`,
       final: false,
+      noAnswer: true,
     };
   }
   recordCall(deps, { blockId: block.id, role, deliveryHash, started, promptBytes, outcome: 'answered' });
@@ -457,7 +468,7 @@ function insertAttempt(a: {
   role: DecisionRole;
   deliveryHash: string;
   attempts: number;
-  decisionId: string;
+  decisionId: string | null;
   evidenceHash: string;
   modelId: string | null;
   temperature: number | null;
