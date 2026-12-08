@@ -10,7 +10,6 @@ import { db } from './db.ts';
 type ReceiptDeps = {
   readEvents: (fromBlock: bigint, toBlock: bigint) => Promise<ReceiptEvent[]>;
   chainTip: () => Promise<bigint>;
-  initHeight: () => Promise<bigint>;
   /** The blocks as the contract holds them now. A block's brief hash never changes, so the current list is enough. */
   readBlocks: () => Promise<Array<Pick<Block, 'id' | 'briefHash'>>>;
 };
@@ -18,7 +17,6 @@ type ReceiptDeps = {
 let deps: ReceiptDeps = {
   readEvents: chain.readEvents,
   chainTip: chain.chainTip,
-  initHeight: chain.initHeight,
   readBlocks: async () => (await chain.readState()).blocks,
 };
 
@@ -72,6 +70,8 @@ type Payout = {
 
 /**
  * Stores the contract events up to the last finalized block, and one receipt per final payout. Returns the new receipts.
+ * A new cache starts at the last finalized block: its first sync stores nothing and reads no older block, so a block that
+ * was final before the cache started gets no receipt.
  * Blocks are read a chunk at a time. Each chunk's events, receipts, and cursor are stored in one transaction, so a failed
  * read keeps the chunks before it, and the next sync resumes at the chunk that failed.
  */
@@ -79,7 +79,11 @@ export async function syncReceipts(): Promise<number> {
   const database = db();
   const tip = await deps.chainTip();
   const cursor = readCursor(database);
-  let from = cursor === undefined ? await deps.initHeight() : cursor + 1n;
+  if (cursor === undefined) {
+    writeCursor(database, tip);
+    return 0;
+  }
+  let from = cursor + 1n;
   const briefHashes = new Map((await deps.readBlocks()).map((block) => [block.id, block.briefHash]));
   let stored = 0;
   // No chunk goes above the tip, so every stored block is final.

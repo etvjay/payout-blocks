@@ -37,7 +37,7 @@ const release = loop('release', async () => {
   }
 });
 
-// The first sync reads every block since the contract was created, so it can take minutes. It runs apart from the release loop.
+// A new receipt cache starts at the chain tip, so the first sync reads no older block. It runs apart from the release loop.
 const sync = loop('sync', async () => {
   const stored = await syncReceipts();
   if (stored > 0) console.log(`receipts: ${stored} new`);

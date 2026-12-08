@@ -649,13 +649,16 @@ test('GET /decisions lists the denials and recorded decisions the sync has saved
     blockTime: new Date('2026-12-02T10:01:30.000Z'),
     transactionHash: TX,
   };
+  // The new cache starts at the tip, 19, so the next sync reads the denial at height 20.
+  let tip = 19n;
   useReceiptDeps({
-    chainTip: async () => 20n,
-    initHeight: async () => 0n,
+    chainTip: async () => tip,
     readEvents: async () => [denial],
     readBlocks: async () => [],
   });
-  assert.equal(await syncReceipts(), 0);
+  assert.equal(await syncReceipts(), 0, 'the new cache stores nothing at its start');
+  tip = 20n;
+  assert.equal(await syncReceipts(), 0, 'the denial is stored, and a denial is not a receipt');
   const reply = await send('GET', '/decisions');
   assert.equal(reply.status, 200);
   assert.deepEqual(JSON.parse(reply.text), [
@@ -676,7 +679,7 @@ test('GET /decisions lists the denials and recorded decisions the sync has saved
 
 test('GET /receipts.csv serves the receipt columns as CSV', async () => {
   useDatabase(':memory:');
-  useReceiptDeps({ chainTip: async () => 0n, initHeight: async () => 0n, readEvents: async () => [] });
+  useReceiptDeps({ chainTip: async () => 0n, readEvents: async () => [] });
   const reply = await send('GET', '/receipts.csv');
   assert.equal(reply.status, 200);
   assert.match(reply.headers.get('content-type') ?? '', /text\/csv/);
