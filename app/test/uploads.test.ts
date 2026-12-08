@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { BRIEF_MAX_CHARS } from '../src/config.ts';
 import { ChainRejected, type Block, type CallOutcome, type ContractState } from '../src/chain.ts';
 import { db, useDatabase } from '../src/db.ts';
@@ -119,6 +119,10 @@ beforeEach(() => {
     outcomeOf: async () => outcome,
     readState: async () => state,
   });
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('upload_rejects_wrong_hash_and_oversize', async () => {
