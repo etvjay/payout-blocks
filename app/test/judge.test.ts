@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { Block, CallOutcome, ContractState, DenyReason, ReceiptEvent } from '../src/chain.ts';
-import { JUDGE_DECISION_MINUTES, JUDGE_MAX_ATTEMPTS, JUDGE_UPLOAD_GRACE_MS, POLICY_VERSION } from '../src/config.ts';
+import { JUDGE_DECISION_MINUTES, JUDGE_MAX_ATTEMPTS, JUDGE_SCAN_HEIGHTS, JUDGE_UPLOAD_GRACE_MS, POLICY_VERSION } from '../src/config.ts';
 import { db, useDatabase } from '../src/db.ts';
 import { createJudgeSpend, type JudgeSpend, worstCaseCallUsd } from '../src/judge-spend.ts';
 import { buildPrompt, evidenceHash, judgeOnce, outcomeFor, parseJudgment, type JudgeDeps, type JudgeName } from '../src/judge.ts';
@@ -473,6 +473,102 @@ test('restart_without_an_event_resubmits_under_a_new_id', async () => {
   assert.equal(w.submitted.length, 1);
   assert.notEqual(w.submitted[0].fields.decisionId, oldId);
   assert.equal(row().attempts, 2);
+});
+
+test('a_pending_decision_is_looked_for_only_in_the_heights_not_yet_read', async () => {
+  const w = world();
+  w.tip = 110n;
+  insertPending('First', 'cc'.repeat(32), 100n);
+  const reads: Array<[bigint, bigint]> = [];
+  // The spend cap is already spent, so no call is made and the decision stays pending.
+  const deps = depsFor(w, fakeModel([GOOD]), {
+    spend: spendFor(0.000001),
+    readEvents: async (from, to) => {
+      reads.push([from, to]);
+      return [];
+    },
+  });
+  await judgeOnce(deps);
+  w.tip = 120n;
+  await judgeOnce(deps);
+  assert.deepEqual(reads, [
+    [100n, 110n],
+    [111n, 120n],
+  ]);
+  assert.equal(row().from_height, 121);
+});
+
+test('a_long_gap_is_read_a_few_heights_at_a_time_and_nothing_is_sent_until_it_is_read', async () => {
+  const w = world();
+  const cap = BigInt(JUDGE_SCAN_HEIGHTS);
+  w.tip = 100n + 2n * cap + 5n;
+  insertPending('First', 'dd'.repeat(32), 100n);
+  const reads: Array<[bigint, bigint]> = [];
+  const model = fakeModel([GOOD]);
+  const deps = depsFor(w, model, {
+    readEvents: async (from, to) => {
+      reads.push([from, to]);
+      return [];
+    },
+  });
+  await judgeOnce(deps);
+  await judgeOnce(deps);
+  assert.deepEqual(reads, [
+    [100n, 100n + cap - 1n],
+    [100n + cap, 100n + 2n * cap - 1n],
+  ]);
+  assert.equal(w.submitted.length, 0, 'no ruling is sent while heights remain unread');
+  const tip = w.tip;
+  await judgeOnce(deps);
+  assert.deepEqual(reads[2], [100n + 2n * cap, tip]);
+  assert.equal(w.submitted.length, 1);
+});
+
+test('a_decision_that_landed_late_in_a_long_gap_is_recorded_without_resubmission', async () => {
+  const w = world();
+  const decisionId = 'ee'.repeat(32);
+  w.tip = 300n;
+  insertPending('First', decisionId, 100n);
+  w.events.push({
+    name: 'DecisionRecorded',
+    block: 0,
+    role: 'First',
+    decisionId,
+    outcome: 'Accepted',
+    evidenceHash: 'cc'.repeat(32),
+    blockHeight: 250n,
+    blockTime: NOW,
+    transactionHash: 'tx-landed-late',
+  });
+  const model = fakeModel([]);
+  const deps = depsFor(w, model);
+  for (let pass = 0; pass < 3; pass++) await judgeOnce(deps); // with 60 heights a pass, the decision at 250 is read by the third
+  assert.equal(row().state, 'recorded');
+  assert.equal(w.submitted.length, 0);
+  assert.equal(model.calls.length, 0);
+});
+
+test('a_pending_decision_is_closed_at_its_deadline_and_not_read_again', async () => {
+  const w = world();
+  const deadline = new Date(NOW.getTime() + 10 * 60_000);
+  w.blocks[0].decisionDeadline = deadline;
+  insertPending('First', 'ab'.repeat(32), 100n);
+  const reads: Array<[bigint, bigint]> = [];
+  const deps = depsFor(w, fakeModel([GOOD]), {
+    readEvents: async (from, to) => {
+      reads.push([from, to]);
+      return [];
+    },
+  });
+  w.clock.now = new Date(deadline.getTime() + 1_000); // the pass runs after the deadline
+  const results = await judgeOnce(deps);
+  assert.equal(results[0].state, 'undetermined');
+  assert.equal(results[0].reason, 'no decision landed before the deadline');
+  assert.equal(row().state, 'undetermined');
+  const readsBefore = reads.length;
+  assert.deepEqual(await judgeOnce(deps), []);
+  assert.equal(reads.length, readsBefore, 'a closed decision is not read again');
+  assert.equal(w.submitted.length, 0);
 });
 
 test('submitted_decision_carries_the_binding_and_expiry', async () => {

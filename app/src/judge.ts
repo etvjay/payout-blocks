@@ -5,6 +5,7 @@ import {
   JUDGE_DECISION_MINUTES,
   JUDGE_MAX_ATTEMPTS,
   JUDGE_PROMPT_VERSION,
+  JUDGE_SCAN_HEIGHTS,
   JUDGE_TIMEOUT_MS,
   JUDGE_UPLOAD_GRACE_MS,
   POLICY_VERSION,
@@ -129,7 +130,7 @@ function canonicalJson(value: unknown): string {
 /**
  * One pass over the chain's delivered blocks. Each block gets at most one attempt per pass, on the ruling it is waiting
  * for: its first ruling, or its open appeal. An attempt is retried up to JUDGE_MAX_ATTEMPTS times. A pending attempt is
- * checked for its event first, so a restart does not submit twice.
+ * checked for its event first, a few heights per pass, so a restart does not submit twice.
  */
 export async function judgeOnce(deps: JudgeDeps): Promise<JudgeResult[]> {
   const chain = await deps.readState();
@@ -161,15 +162,22 @@ async function judgeBlock(block: Block, active: Set<string>, deps: JudgeDeps): P
   const stored = readRow(block.id, target.role, deliveryHash);
   if (stored?.state === 'recorded' || stored?.state === 'refused') return undefined;
   if (stored?.state === 'pending') {
-    const landed = await landedDecision(stored, deps);
-    if (landed) {
-      const state: JudgmentState = landed.outcome === 'Undetermined' ? 'undetermined' : 'recorded';
+    const scan = await landedDecision(block.id, target.role, deliveryHash, stored, deps);
+    if (scan.event) {
+      const state: JudgmentState = scan.event.outcome === 'Undetermined' ? 'undetermined' : 'recorded';
       setState(block.id, target.role, deliveryHash, state, deps.now());
-      return { blockId: block.id, role: target.role, state, outcome: landed.outcome };
+      return { blockId: block.id, role: target.role, state, outcome: scan.event.outcome };
     }
+    // Nothing is sent until every height the decision could be in has been read.
+    if (!scan.caughtUp) return undefined;
     if (stored.attempts >= JUDGE_MAX_ATTEMPTS) {
       setState(block.id, target.role, deliveryHash, 'undetermined', deps.now());
       return { blockId: block.id, role: target.role, state: 'undetermined', reason: 'the last attempt did not land' };
+    }
+    if (deps.now().getTime() >= target.deadline.getTime()) {
+      // The deadline has passed and no decision landed, so the row is closed and is not read again.
+      setState(block.id, target.role, deliveryHash, 'undetermined', deps.now());
+      return { blockId: block.id, role: target.role, state: 'undetermined', reason: 'no decision landed before the deadline' };
     }
   }
   if (stored && stored.attempts >= JUDGE_MAX_ATTEMPTS) return undefined;
@@ -381,11 +389,26 @@ function recordCall(deps: JudgeDeps, call: CallInfo): void {
   deps.log(callLine(deps.model.id, entry, deps.spend.record(entry)));
 }
 
-/** The decision a pending row submitted, if the chain has recorded it since the row was stored. */
-async function landedDecision(stored: StoredRow, deps: JudgeDeps): Promise<RecordedEvent | undefined> {
-  if (stored.decisionId === null || stored.fromHeight === null) return undefined;
-  const events = await deps.readEvents(stored.fromHeight, await deps.chainTip());
-  return recordedIn(events, stored.decisionId);
+/**
+ * The decision a pending row submitted, if the chain has recorded it. A pass reads only the heights the row has not read
+ * yet, at most JUDGE_SCAN_HEIGHTS of them, and the row keeps its place. caughtUp is false while heights remain.
+ */
+async function landedDecision(
+  blockId: number,
+  role: DecisionRole,
+  deliveryHash: string,
+  stored: StoredRow,
+  deps: JudgeDeps,
+): Promise<{ event?: RecordedEvent; caughtUp: boolean }> {
+  if (stored.decisionId === null || stored.fromHeight === null) return { caughtUp: true };
+  const tip = await deps.chainTip();
+  if (stored.fromHeight > tip) return { caughtUp: true };
+  const end = stored.fromHeight + BigInt(JUDGE_SCAN_HEIGHTS) - 1n;
+  const last = end < tip ? end : tip;
+  const event = recordedIn(await deps.readEvents(stored.fromHeight, last), stored.decisionId);
+  if (event) return { event, caughtUp: true };
+  setScanHeight(blockId, role, deliveryHash, last + 1n);
+  return { caughtUp: last === tip };
 }
 
 function recordedIn(events: ReadonlyArray<ContractEventData>, decisionId: string): RecordedEvent | undefined {
@@ -506,4 +529,11 @@ function setState(blockId: number, role: DecisionRole, deliveryHash: string, sta
   db()
     .prepare('UPDATE judgments SET state = ?, updated_at = ? WHERE block_id = ? AND role = ? AND delivery_hash = ? AND policy_version = ?')
     .run(state, now.toISOString(), blockId, role, deliveryHash, POLICY_VERSION);
+}
+
+/** Moves the row's scan on to the next height it has not read. The next pass starts there. */
+function setScanHeight(blockId: number, role: DecisionRole, deliveryHash: string, height: bigint): void {
+  db()
+    .prepare('UPDATE judgments SET from_height = ? WHERE block_id = ? AND role = ? AND delivery_hash = ? AND policy_version = ?')
+    .run(Number(height), blockId, role, deliveryHash, POLICY_VERSION);
 }
