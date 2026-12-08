@@ -15,9 +15,9 @@ export const OWNER_FEE_CAP_MICRO_CCD = 1_400_000_000n;
  */
 export const CALL_BOUNDS_MICRO_CCD = {
   deposit: 10_000_000n,
-  approve: 18_000_000n,
-  create: 30_000_000n,
-  release: 36_000_000n,
+  approve: 32_000_000n,
+  create: 33_000_000n,
+  release: 38_000_000n,
   setPaused: 20_000_000n,
   registerJudge: 20_000_000n,
 } as const;
