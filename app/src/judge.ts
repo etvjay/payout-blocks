@@ -11,7 +11,8 @@ import {
 } from './config.ts';
 import { db } from './db.ts';
 import type { Confidence, DecisionFields, Verdict } from './encoding.ts';
-import type { Model } from './model.ts';
+import { type CallEntry, callLine, type JudgeSpend } from './judge-spend.ts';
+import { ApiError, type Model } from './model.ts';
 import { sha256Hex } from './uploads.ts';
 
 // The judge reads a delivery against its brief and records one decision for it on chain. A block gets its first ruling
@@ -19,6 +20,7 @@ import { sha256Hex } from './uploads.ts';
 // the payee. The judge process holds the judge keys, and the server never does. Anything the model returns other than
 // the expected JSON is recorded as Undetermined, so only a clear, high-confidence answer can open a window or end a
 // path. A delivery the judge cannot read is recorded as Rejected, with no model call, once the upload grace has passed.
+// Every model call is recorded in judge_calls, and no call is made that would pass the spend cap.
 // The contract applies the same rules to the fields the judge sends.
 
 export type JudgeName = 'judgeA' | 'judgeB';
@@ -43,6 +45,8 @@ export type JudgeDeps = {
   briefText: (briefHash: string) => string | null;
   deliveryFile: (deliveryHash: string) => { contentType: string; bytes: Uint8Array } | null;
   model: Model;
+  /** The spend cap and the call log. A call is made only when it keeps the spend within the cap, and each call is recorded. */
+  spend: JudgeSpend;
   now: () => Date;
   /** The judge accounts this process holds, in the order they are tried. */
   judges: Array<{ name: JudgeName; address: string }>;
@@ -63,6 +67,8 @@ type Judged = {
   reason?: string;
   /** No model call can change the answer for this delivery, so the one decision sent for it is final. */
   final: boolean;
+  /** The model was not called, because the spend cap would be passed. Nothing is sent and no attempt is used. */
+  notSent?: true;
 };
 type RecordedEvent = Extract<ContractEventData, { name: 'DecisionRecorded' }>;
 
@@ -208,7 +214,8 @@ function awaitingUpload(block: Block, deliveryHash: string, deps: JudgeDeps): bo
 async function attempt(block: Block, deliveryHash: string, target: Target, previous: number, deps: JudgeDeps): Promise<JudgeResult> {
   const now = deps.now();
   const decisionId = (deps.newDecisionId ?? newDecisionId)();
-  const judged = await judgeContent(block, deliveryHash, deps);
+  const judged = await judgeContent(block, deliveryHash, target.role, deps);
+  if (judged.notSent) return { blockId: block.id, role: target.role, state: 'pending', reason: judged.reason };
   const attempts = judged.final ? JUDGE_MAX_ATTEMPTS : previous + 1;
   const evidence = evidenceHash({
     brief: judged.brief,
@@ -271,9 +278,9 @@ async function attempt(block: Block, deliveryHash: string, target: Target, previ
 
 /**
  * Reads the brief and the delivery and asks the model. A delivery the judge cannot read is Rejected, and a brief or file
- * that does not match is Undetermined. Neither case calls the model.
+ * that does not match is Undetermined. Neither case calls the model. A call that would take the spend past the cap is not made either.
  */
-async function judgeContent(block: Block, deliveryHash: string, deps: JudgeDeps): Promise<Judged> {
+async function judgeContent(block: Block, deliveryHash: string, role: DecisionRole, deps: JudgeDeps): Promise<Judged> {
   const brief = deps.briefText(block.briefHash);
   if (brief === null) {
     return { brief: null, text: null, parsed: null, raw: '', modelId: null, reason: 'the brief text is not stored', final: true };
@@ -300,10 +307,26 @@ async function judgeContent(block: Block, deliveryHash: string, deps: JudgeDeps)
   if (text.length === 0) {
     return { brief, text: null, parsed: UNREADABLE, raw: '', modelId: null, reason: 'the delivery is empty', final: true };
   }
+  const prompt = buildPrompt(brief, text);
+  const promptBytes = Buffer.byteLength(prompt, 'utf8');
+  if (!deps.spend.allows(promptBytes, deps.now())) {
+    return {
+      brief,
+      text,
+      parsed: null,
+      raw: '',
+      modelId: null,
+      reason: 'the 24-hour spend cap is reached, so nothing was sent',
+      final: false,
+      notSent: true,
+    };
+  }
+  const started = deps.now();
+  let raw: string;
   try {
-    const raw = await deps.model.complete(buildPrompt(brief, text), JUDGE_TIMEOUT_MS);
-    return { brief, text, parsed: parseJudgment(raw), raw, modelId: deps.model.id, final: false };
+    raw = await deps.model.complete(prompt, JUDGE_TIMEOUT_MS);
   } catch (error) {
+    recordCall(deps, { blockId: block.id, role, deliveryHash, started, promptBytes, outcome: 'no-answer', status: statusOf(error) });
     return {
       brief,
       text,
@@ -314,6 +337,37 @@ async function judgeContent(block: Block, deliveryHash: string, deps: JudgeDeps)
       final: false,
     };
   }
+  recordCall(deps, { blockId: block.id, role, deliveryHash, started, promptBytes, outcome: 'answered' });
+  return { brief, text, parsed: parseJudgment(raw), raw, modelId: deps.model.id, final: false };
+}
+
+/** One model call as the judge saw it: its block, role, delivery, start time, prompt size, and outcome. */
+type CallInfo = {
+  blockId: number;
+  role: DecisionRole;
+  deliveryHash: string;
+  started: Date;
+  promptBytes: number;
+  outcome: CallEntry['outcome'];
+  /** The HTTP status a failed call was answered with, when the provider gave one. */
+  status?: number;
+};
+
+/** Records a model call with the usage its model reported for it, and logs one line for it. The line carries no text. */
+function recordCall(deps: JudgeDeps, call: CallInfo): void {
+  const finished = deps.now();
+  const entry: CallEntry = {
+    at: finished,
+    blockId: call.blockId,
+    role: call.role,
+    deliveryHash: call.deliveryHash,
+    latencyMs: finished.getTime() - call.started.getTime(),
+    outcome: call.outcome,
+    promptBytes: call.promptBytes,
+    usage: deps.spend.takeUsage(),
+    status: call.status,
+  };
+  deps.log(callLine(deps.model.id, entry, deps.spend.record(entry)));
 }
 
 /** The decision a pending row submitted, if the chain has recorded it since the row was stored. */
@@ -376,6 +430,11 @@ function describe(result: JudgeResult): string {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The HTTP status a model call failed with, when the provider answered with one. Other failures have no status. */
+function statusOf(error: unknown): number | undefined {
+  return error instanceof ApiError ? error.status : undefined;
 }
 
 function readRow(blockId: number, role: DecisionRole, deliveryHash: string): StoredRow | undefined {

@@ -7,6 +7,7 @@ import { DB_FILE } from './config.ts';
 // the chain keeps only as hashes. Events and receipts rebuild from the chain. The briefs and uploads tables hold the only
 // copy of the brief text and the delivery file records. The judgments table holds the only record of each model answer.
 // Back the file up before any reset.
+// The judge_calls table holds one row per model call, with its tokens and cost. The spend cap sums its last 24 hours.
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS sync_state (name TEXT PRIMARY KEY, height INTEGER NOT NULL);
@@ -63,6 +64,23 @@ CREATE TABLE IF NOT EXISTS judgments (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (block_id, role, delivery_hash, policy_version)
 );
+CREATE TABLE IF NOT EXISTS judge_calls (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  block_id INTEGER NOT NULL,
+  role TEXT NOT NULL,
+  delivery_hash TEXT NOT NULL,
+  model_id TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  latency_ms INTEGER NOT NULL,
+  prompt_bytes INTEGER NOT NULL,
+  prompt_tokens INTEGER,
+  answer_tokens INTEGER,
+  thought_tokens INTEGER,
+  cost_usd REAL NOT NULL,
+  cost_source TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS judge_calls_by_time ON judge_calls (at);
 `;
 
 let connection: DatabaseSync | undefined;

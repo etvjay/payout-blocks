@@ -3,8 +3,9 @@ import { beforeEach, test } from 'node:test';
 import type { Block, CallOutcome, ContractState, DenyReason, ReceiptEvent } from '../src/chain.ts';
 import { JUDGE_DECISION_MINUTES, JUDGE_MAX_ATTEMPTS, JUDGE_UPLOAD_GRACE_MS, POLICY_VERSION } from '../src/config.ts';
 import { db, useDatabase } from '../src/db.ts';
-import { evidenceHash, judgeOnce, outcomeFor, parseJudgment, type JudgeDeps, type JudgeName } from '../src/judge.ts';
-import { fakeModel, type Model } from '../src/model.ts';
+import { createJudgeSpend, type JudgeSpend, worstCaseCallUsd } from '../src/judge-spend.ts';
+import { buildPrompt, evidenceHash, judgeOnce, outcomeFor, parseJudgment, type JudgeDeps, type JudgeName } from '../src/judge.ts';
+import { fakeModel, type GeminiUsage, type Model, NEBIUS_MODEL_ID, nebiusModel, priceFor } from '../src/model.ts';
 import { sha256Hex } from '../src/uploads.ts';
 
 type Submitted = { fields: Parameters<JudgeDeps['submitDecision']>[0]; judge: JudgeName };
@@ -147,7 +148,31 @@ function depsFor(w: World, model: Model, overrides: Partial<JudgeDeps> = {}): Ju
     now: () => w.clock.now,
     judges: JUDGES,
     log: () => {},
+    spend: spendFor(),
     ...overrides,
+  };
+}
+
+function nebiusPrice() {
+  const price = priceFor(NEBIUS_MODEL_ID);
+  if (price === undefined) throw new Error('no Nebius price');
+  return price;
+}
+
+/** A spend guard for the fake model, priced at the Nebius list price. Its cap is 1,000 USD unless a test sets one. */
+function spendFor(capUsd = 1_000): JudgeSpend {
+  return createJudgeSpend({ modelId: 'fake-model', price: nebiusPrice(), capUsd });
+}
+
+/** A fake model that reports the usage of each call to the spend guard, as the Nebius and Gemini adapters do. */
+function reportingModel(spend: JudgeSpend, answers: Array<string | Error>, usage: GeminiUsage): ReturnType<typeof fakeModel> {
+  const inner = fakeModel(answers);
+  return {
+    ...inner,
+    complete: async (prompt: string, timeoutMs: number) => {
+      spend.onUsage(usage);
+      return inner.complete(prompt, timeoutMs);
+    },
   };
 }
 
@@ -545,4 +570,82 @@ test('first_and_appeal_rows_are_kept_apart', async () => {
   assert.equal(row(0, 'First').state, 'recorded');
   assert.equal(row(0, 'Appeal').state, 'recorded');
   assert.equal((db().prepare('SELECT COUNT(*) AS n FROM judgments WHERE block_id = 0').get() as { n: number }).n, 2);
+});
+
+test('a_call_the_spend_cap_refuses_is_not_sent_and_uses_no_attempt', async () => {
+  const w = world();
+  const model = fakeModel([GOOD]);
+  const results = await judgeOnce(depsFor(w, model, { spend: spendFor(0.000001) }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(w.submitted.length, 0);
+  assert.equal(results[0].state, 'pending');
+  assert.match(results[0].reason ?? '', /spend cap/);
+  assert.equal(row(), undefined);
+  assert.equal(db().prepare('SELECT COUNT(*) AS n FROM judge_calls').get()?.n, 0);
+});
+
+test('each_model_call_is_recorded_with_its_block_role_usage_and_cost', async () => {
+  const w = world();
+  const spend = spendFor();
+  const logs: string[] = [];
+  const model = reportingModel(spend, [GOOD], { promptTokens: 171, answerTokens: 23, thoughtTokens: 40 });
+  await judgeOnce(depsFor(w, model, { spend, log: (line) => logs.push(line) }));
+  const calls = db().prepare('SELECT * FROM judge_calls').all() as Array<Record<string, unknown>>;
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].block_id, 0);
+  assert.equal(calls[0].role, 'First');
+  assert.equal(calls[0].delivery_hash, DELIVERY_HASH);
+  assert.equal(calls[0].outcome, 'answered');
+  assert.equal(calls[0].prompt_tokens, 171);
+  assert.equal(calls[0].cost_source, 'usage');
+  assert.equal(calls[0].cost_usd, (171 * 0.6 + 63 * 2.4) / 1_000_000);
+  assert.equal(logs.filter((line) => line.startsWith('judge call: block 0 First, model fake-model, answered')).length, 1);
+});
+
+test('a_call_that_fails_is_recorded_as_no_answer_at_its_worst_case', async () => {
+  const w = world();
+  const model = fakeModel([new Error('the model timed out after 60000 ms')]);
+  await judgeOnce(depsFor(w, model, { spend: spendFor() }));
+  const calls = db().prepare('SELECT * FROM judge_calls').all() as Array<Record<string, unknown>>;
+  const promptBytes = Buffer.byteLength(buildPrompt(BRIEF, DELIVERY), 'utf8');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].outcome, 'no-answer');
+  assert.equal(calls[0].cost_source, 'worst-case');
+  assert.equal(calls[0].prompt_tokens, null);
+  assert.equal(calls[0].prompt_bytes, promptBytes);
+  assert.equal(calls[0].cost_usd, worstCaseCallUsd(nebiusPrice(), promptBytes));
+});
+
+test('a_call_the_nebius_api_refuses_with_429_is_recorded_at_no_cost', async () => {
+  const w = world();
+  const spend = spendFor();
+  const refusing = (async () =>
+    new Response(JSON.stringify({ error: { type: 'rate_limit_error' } }), {
+      status: 429,
+      headers: { 'content-type': 'application/json' },
+    })) as typeof fetch;
+  const model = nebiusModel(NEBIUS_MODEL_ID, { apiKey: 'nb-test-only-key', fetch: refusing, onUsage: (usage) => spend.onUsage(usage) });
+  await judgeOnce(depsFor(w, model, { spend }));
+  const calls = db().prepare('SELECT * FROM judge_calls').all() as Array<Record<string, unknown>>;
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].outcome, 'no-answer');
+  assert.equal(calls[0].cost_source, 'refused');
+  assert.equal(calls[0].cost_usd, 0);
+});
+test('the_spend_cap_holds_across_a_restart', async () => {
+  const w = world();
+  w.blocks.push(delivered(1));
+  const cap = 0.05;
+  const first = spendFor(cap);
+  const firstModel = reportingModel(first, [GOOD], { promptTokens: 100, answerTokens: 10_000, thoughtTokens: 0 });
+  await judgeOnce(depsFor(w, firstModel, { spend: first }));
+  assert.equal(w.submitted.length, 1);
+  assert.equal(w.blocks[0].ruling?.outcome, 'Accepted');
+  assert.equal(w.blocks[1].ruling, null);
+  const restarted = spendFor(cap);
+  const model = fakeModel([GOOD]);
+  const results = await judgeOnce(depsFor(w, model, { spend: restarted }));
+  assert.equal(model.calls.length, 0);
+  assert.equal(w.submitted.length, 1);
+  assert.equal(results.find((result) => result.blockId === 1)?.state, 'pending');
 });

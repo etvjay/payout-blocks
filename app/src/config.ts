@@ -37,8 +37,15 @@ export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? fileURLToPath(new URL('../da
 export const KEYSTORE_FILE = process.env.KEYSTORE_FILE ?? fileURLToPath(new URL('../keys/testnet.keystore.json', import.meta.url));
 /** The judge's model ID. Empty means no model is configured, so nothing is judged and judgments stay advisory. */
 export const JUDGE_MODEL = process.env.JUDGE_MODEL ?? '';
+/**
+ * The most the judge may spend on model calls in any rolling 24 hours, in USD at list price. Required when JUDGE_MODEL names a
+ * model: with no cap set, the judge does not start. Empty means no cap is set.
+ */
+export const JUDGE_SPEND_CAP_USD = process.env.JUDGE_SPEND_CAP_USD ?? '';
 /** The Anthropic key file, git-ignored. ANTHROPIC_API_KEY in the environment takes precedence. Never commit it. */
 export const ANTHROPIC_KEY_FILE = process.env.ANTHROPIC_KEY_FILE ?? fileURLToPath(new URL('../keys/anthropic.key', import.meta.url));
+/** The Nebius key file, git-ignored. NEBIUS_API_KEY in the environment takes precedence. Never commit it. */
+export const NEBIUS_KEY_FILE = process.env.NEBIUS_KEY_FILE ?? fileURLToPath(new URL('../keys/nebius.key', import.meta.url));
 /** Names the judge prompt. Each judgment records it. */
 export const JUDGE_PROMPT_VERSION = 'judge-v3.0';
 /** Attempts per delivery. An answer that is not Accepted or Rejected, or a failed call, uses one. */

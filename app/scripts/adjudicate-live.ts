@@ -11,6 +11,7 @@ import * as chain from '../src/chain.ts';
 import { loadDeployRecord, POLICY_VERSION } from '../src/config.ts';
 import { db } from '../src/db.ts';
 import type { DecisionFields } from '../src/encoding.ts';
+import { createJudgeSpend } from '../src/judge-spend.ts';
 import { judgeOnce, type JudgeDeps } from '../src/judge.ts';
 import type { Model } from '../src/model.ts';
 import { briefText, deliveryFile } from '../src/uploads.ts';
@@ -31,6 +32,9 @@ const advisoryModel: Model = {
   },
 };
 
+/** The advisory fake costs nothing, so its calls never reach a cap. */
+const FREE_PRICE = { input: 0, output: 0, maxOutputTokens: 0 };
+
 function judgeDeps(): JudgeDeps {
   const record = loadDeployRecord();
   return {
@@ -42,6 +46,7 @@ function judgeDeps(): JudgeDeps {
     briefText,
     deliveryFile,
     model: advisoryModel,
+    spend: createJudgeSpend({ modelId: advisoryModel.id, price: FREE_PRICE, capUsd: 0 }),
     now: () => new Date(),
     judges: [
       { name: 'judgeA', address: record.judgeA },
