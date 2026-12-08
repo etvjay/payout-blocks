@@ -32,17 +32,17 @@ test('a pause reserves room for the resume as well', () => {
 });
 
 test('each bound is above the most that kind of call has cost on testnet', () => {
-  // Costs seen: deposit 7.140685, register judge A 8.032229, approve B 12.048344, create C 14.398021, release C 19.413998 CCD.
+  // Costs seen: deposit 7.140685, register judge A 8.032229, approve B 12.048344 CCD. On 8 Dec, create 25.896724 and release 32.234496 CCD.
   assert.ok(CALL_BOUNDS_MICRO_CCD.deposit > 7_140_685n);
   assert.ok(CALL_BOUNDS_MICRO_CCD.registerJudge > 8_032_229n);
   assert.ok(CALL_BOUNDS_MICRO_CCD.approve > 12_048_344n);
-  assert.ok(CALL_BOUNDS_MICRO_CCD.create > 14_398_021n);
-  assert.ok(CALL_BOUNDS_MICRO_CCD.release > 19_413_998n);
+  assert.ok(CALL_BOUNDS_MICRO_CCD.create > 25_896_724n);
+  assert.ok(CALL_BOUNDS_MICRO_CCD.release > 32_234_496n);
 });
 
 test('the resume fits under the cap even if every call uses its bound', () => {
-  // Block D's create and release, the pause and its resume, and the refused create. Judge B comes after this run.
+  // The fees after block D's release on 8 Dec were 1,116.495970 CCD. The worst case: a create and a release, a pause and its resume, and a refused create.
   const b = CALL_BOUNDS_MICRO_CCD;
   const worst = b.create + b.release + b.setPaused + b.setPaused + b.create;
-  assert.ok(ownerFeesSpent(16_311_393_752n) + worst <= OWNER_FEE_CAP_MICRO_CCD);
+  assert.ok(1_116_495_970n + worst <= OWNER_FEE_CAP_MICRO_CCD);
 });
