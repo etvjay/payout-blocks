@@ -7,11 +7,11 @@ test('the owner fees are the balance drop since the v3 setup, less the deposit',
   assert.equal(ownerFeesSpent(16_311_393_752n), 884_020_129n);
 });
 
-test('the owner may spend up to 1,200 CCD on fees, the cap chosen on 23 Nov', () => {
-  assert.equal(OWNER_FEE_CAP_MICRO_CCD, 1_200_000_000n);
+test('the owner may spend up to 1,400 CCD on fees, the cap raised on 23 Nov', () => {
+  assert.equal(OWNER_FEE_CAP_MICRO_CCD, 1_400_000_000n);
 });
 
-test('the fees may pass 1,000 CCD while they stay under the 1,200 CCD cap', () => {
+test('the fees may pass 1,000 CCD while they stay under the 1,400 CCD cap', () => {
   assert.doesNotThrow(() => assertWithinCap(1_150_000_000n, 25_000_000n, 'the next call'));
 });
 

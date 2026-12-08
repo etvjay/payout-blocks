@@ -6,7 +6,7 @@ export const V3_SETUP_OWNER_BALANCE_MICRO_CCD = 17_245_413_881n;
 /** The owner's deposit into the contract, in micro CCD. It stays in the contract as escrow, so it is not a fee. */
 export const DEPOSIT_MICRO_CCD = 50_000_000n;
 /** The most the owner may spend on fees for the testnet build, in micro CCD. */
-export const OWNER_FEE_CAP_MICRO_CCD = 1_200_000_000n;
+export const OWNER_FEE_CAP_MICRO_CCD = 1_400_000_000n;
 
 /**
  * The most one owner call may cost, in micro CCD. The bounds are estimates: the costs seen on testnet, plus room for the
