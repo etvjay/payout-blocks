@@ -20,6 +20,8 @@ Payout blocks is a testnet prototype for paying an AI agent for delivered work o
 
 The owner pays the fee for the release loop's calls as sponsored transactions. That setting is `RELEASE_SPONSOR`.
 
+`RELEASE_LOOP=off` stops the server from releasing, settling, or refunding expired blocks on its own. Then a release goes out only through `POST /blocks/:id/release`, and a settlement only through `POST /blocks/:id/settle`. An expired block has no refund route, so that refund is a manual call. Unset or `on` keeps the loop running. Any other value stops the server at start.
+
 **Pause.** The owner can pause the contract for up to 72 hours per call, and the pause ends by itself. While paused, the contract refuses new blocks, releases, and settlements. Accepts, deliveries, rulings, appeals, approvals, cancellations, and withdrawals still work, and deadlines keep running.
 
 **Refusals.** Each refused call comes back as a `Denied` event with its reason, for example `DailyCap`, `Paused`, `PastDeadline`, `SameJudge`, or `AlreadyApproved`. A refusal moves no money, and it costs the same fee as a successful call.
