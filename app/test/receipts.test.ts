@@ -12,7 +12,25 @@ const PAYEE = '3Zjf3XEanV48Bfj4qdEhsVd3tU9aSJmUY423CsRymPiEoEs8mm';
 const DUE = new Date('2026-12-01T00:00:00.000Z');
 const HEADER =
   'block_id,payee,amount_ccd,status,path,decision_id,appeal_decision_id,delivery_hash,brief_hash,transaction_hash';
-const BLOCKS = [0, 1, 2, 3, 4].map((id) => ({ id, briefHash: h(`brief-${id}`) }));
+/** The events above hold the facts of these blocks, so the contract view is read here for the brief hashes. */
+const BLOCKS = [0, 1, 2, 3, 4].map((id) => ({
+  id,
+  payee: PAYEE,
+  briefHash: h(`brief-${id}`),
+  deliveryHash: h(`delivery-${id}`),
+  ruling: null,
+  appeal: null,
+}));
+
+/** Block 5 was created, delivered and ruled before the cache started, so the cache holds none of those events. */
+const BLOCK_5 = {
+  id: 5,
+  payee: PAYEE,
+  briefHash: h('brief-5'),
+  deliveryHash: h('delivery-5'),
+  ruling: { decisionId: h('decision-5'), adjudicator: '3nECVr1DQDue9LMkuCpPPa7UdU332u5EyXS78g8VdRaRkC5Eyp', outcome: 'Accepted' as const, windowEnd: DUE },
+  appeal: null,
+};
 
 /** Where an event sits on chain: its block height, that block's time, and its transaction. */
 function at(height: number, label: string): Pick<ReceiptEvent, 'blockHeight' | 'blockTime' | 'transactionHash'> {
@@ -207,4 +225,27 @@ test('a failed read keeps the chunks stored before it, and the next sync resumes
   assert.equal(csvLines().length, 2, 'the first chunk, with block 0, is kept');
   assert.equal(await syncReceipts(), 1, 'the next sync stores block 1 from the failed chunk on');
   assert.equal(csvLines().length, 3);
+});
+
+test('a release whose block the cache never saw created is stored from the contract block', async () => {
+  // Block 5 was created, delivered and ruled before the cache started, so the cache holds only its release.
+  const release5 = {
+    name: 'Released',
+    id: 5,
+    payee: PAYEE,
+    amountMicroCcd: 1_000_000n,
+    deliveryHash: h('delivery-5'),
+    path: 'Judgment',
+    decisionId: h('decision-5'),
+    ...at(60, 'release-5'),
+  } as ReceiptEvent;
+  const fake = chain([release5], 5n);
+  useReceiptDeps({ ...fake, readBlocks: async () => [...BLOCKS, BLOCK_5] });
+  await syncReceipts(); // the new cache starts at height 5
+  fake.world.tip = 70n;
+  assert.equal(await syncReceipts(), 1, 'the release is stored');
+  assert.equal(
+    csvLines().at(-1),
+    `5,${PAYEE},1.000000,Released,Judgment,${h('decision-5')},,${h('delivery-5')},${h('brief-5')},${h('release-5')}`,
+  );
 });

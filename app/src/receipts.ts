@@ -7,11 +7,17 @@ import { db } from './db.ts';
 // each final payout: a release, a refund, or a split. Each sync starts after the last block it stored, and inserts ignore
 // repeats, so no receipt is stored twice.
 
+/** A block as the contract holds it: the facts a receipt takes when the cache did not see the block created. */
+type ContractBlock = Pick<Block, 'id' | 'payee' | 'briefHash' | 'deliveryHash' | 'ruling' | 'appeal'>;
+
 type ReceiptDeps = {
   readEvents: (fromBlock: bigint, toBlock: bigint) => Promise<ReceiptEvent[]>;
   chainTip: () => Promise<bigint>;
-  /** The blocks as the contract holds them now. A block's brief hash never changes, so the current list is enough. */
-  readBlocks: () => Promise<Array<Pick<Block, 'id' | 'briefHash'>>>;
+  /**
+   * The blocks as the contract holds them now. They give the facts of a block the cache did not see, as for a block created
+   * before the cache started. A payee, hash or kept ruling never changes once set, so the current list is enough.
+   */
+  readBlocks: () => Promise<ContractBlock[]>;
 };
 
 let deps: ReceiptDeps = {
@@ -71,7 +77,8 @@ type Payout = {
 /**
  * Stores the contract events up to the last finalized block, and one receipt per final payout. Returns the new receipts.
  * A new cache starts at the last finalized block: its first sync stores nothing and reads no older block, so a block that
- * was final before the cache started gets no receipt.
+ * was final before the cache started gets no receipt, unless its payout comes after the start. Then its facts come from the
+ * contract block.
  * Blocks are read a chunk at a time. Each chunk's events, receipts, and cursor are stored in one transaction, so a failed
  * read keeps the chunks before it, and the next sync resumes at the chunk that failed.
  */
@@ -84,7 +91,7 @@ export async function syncReceipts(): Promise<number> {
     return 0;
   }
   let from = cursor + 1n;
-  const briefHashes = new Map((await deps.readBlocks()).map((block) => [block.id, block.briefHash]));
+  const blocks = new Map((await deps.readBlocks()).map((block) => [block.id, block]));
   let stored = 0;
   // No chunk goes above the tip, so every stored block is final.
   while (from <= tip) {
@@ -92,7 +99,7 @@ export async function syncReceipts(): Promise<number> {
     const events = (await deps.readEvents(from, to)).filter(
       (event) => event.blockHeight >= from && event.blockHeight <= to,
     );
-    stored += inTransaction(database, () => storeChunk(database, events, to, briefHashes));
+    stored += inTransaction(database, () => storeChunk(database, events, to, blocks));
     from = to + 1n;
   }
   return stored;
@@ -103,7 +110,7 @@ function storeChunk(
   database: DatabaseSync,
   events: ReceiptEvent[],
   cursor: bigint,
-  briefHashes: Map<number, string>,
+  blocks: Map<number, ContractBlock>,
 ): number {
   const insertEvent = database.prepare(
     'INSERT OR IGNORE INTO events (tx_hash, position, block_height, block_time, name, block_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -129,7 +136,7 @@ function storeChunk(
   let stored = 0;
   for (const event of events) {
     const payout = payoutOf(event);
-    if (payout !== null) stored += Number(insertReceipt(database, payout, briefHashes).changes);
+    if (payout !== null) stored += Number(insertReceipt(database, payout, blocks).changes);
   }
   writeCursor(database, cursor);
   return stored;
@@ -170,8 +177,9 @@ function payoutOf(event: ReceiptEvent): Payout | null {
  * Writes the receipt for a final payout. A block has one final payout, so a repeat finds its row and changes nothing.
  * Only that conflict is skipped: any other constraint failure stops the sync, so no receipt is lost silently.
  */
-function insertReceipt(database: DatabaseSync, payout: Payout, briefHashes: Map<number, string>) {
-  const facts = blockFacts(database, payout.id);
+function insertReceipt(database: DatabaseSync, payout: Payout, blocks: Map<number, ContractBlock>) {
+  const block = blocks.get(payout.id);
+  const facts = blockFacts(database, payout.id, block);
   return database
     .prepare(
       `INSERT INTO receipts (block_id, payee, amount_micro_ccd, status, path, decision_id, appeal_decision_id,
@@ -188,7 +196,7 @@ function insertReceipt(database: DatabaseSync, payout: Payout, briefHashes: Map<
       facts.decisionId,
       facts.appealDecisionId,
       facts.deliveryHash,
-      briefHashes.get(payout.id) ?? null,
+      block?.briefHash ?? null,
       payout.transactionHash,
     );
 }
@@ -202,8 +210,11 @@ type BlockFacts = {
   appealDecisionId: string | null;
 };
 
-/** What a block's stored events say about its payout. */
-function blockFacts(database: DatabaseSync, id: number): BlockFacts {
+/**
+ * What a block's facts are. The stored events come first. A fact they do not hold comes from the contract block, as for a
+ * block created before the cache started.
+ */
+function blockFacts(database: DatabaseSync, id: number, block: ContractBlock | undefined): BlockFacts {
   const events = database
     .prepare('SELECT data FROM events WHERE block_id = ? ORDER BY block_height, position')
     .all(id)
@@ -211,11 +222,18 @@ function blockFacts(database: DatabaseSync, id: number): BlockFacts {
   const keptRuling = (role: string) =>
     events.find((event) => event.name === 'DecisionRecorded' && event.role === role && event.outcome !== 'Undetermined');
   return {
-    payee: textOrNull(events.find((event) => event.name === 'BlockCreated')?.payee),
-    deliveryHash: textOrNull(events.find((event) => event.name === 'DeliverySubmitted')?.deliveryHash),
-    decisionId: textOrNull(keptRuling('First')?.decisionId),
-    appealDecisionId: textOrNull(keptRuling('Appeal')?.decisionId),
+    payee: textOrNull(events.find((event) => event.name === 'BlockCreated')?.payee) ?? block?.payee ?? null,
+    deliveryHash:
+      textOrNull(events.find((event) => event.name === 'DeliverySubmitted')?.deliveryHash) ?? block?.deliveryHash ?? null,
+    decisionId: textOrNull(keptRuling('First')?.decisionId) ?? keptDecisionId(block?.ruling),
+    appealDecisionId: textOrNull(keptRuling('Appeal')?.decisionId) ?? keptDecisionId(block?.appeal),
   };
+}
+
+/** A kept ruling's decision id, read the way the events are read: an Undetermined ruling counts for nothing. */
+function keptDecisionId(ruling: { decisionId: string | null; outcome: string | null } | null | undefined): string | null {
+  if (!ruling || ruling.outcome === null || ruling.outcome === 'Undetermined') return null;
+  return ruling.decisionId;
 }
 
 /** The receipts as CSV: one row per final payout, with the columns the owner's export promises. */
