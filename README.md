@@ -66,11 +66,11 @@ Keys live in git-ignored files. `app/keys/testnet.keystore.json` holds one test 
 
 Deploying costs test CCD, and the deploy script refuses to run while a deploy record exists. To compare the chain with the record, run `npx tsx scripts/deploy.ts --check` in `app/`.
 
-The receipts cache is `app/data/payout-blocks-v3.sqlite`, or the path in `DB_FILE`. Keep it between runs. The public gateway limits how fast the app can read, so a first sync can take a while.
+The receipts cache is `app/data/payout-blocks-v3.sqlite`, or the path in `DB_FILE`. Keep it between runs. A new cache starts at the chain tip and reads no older blocks, so its receipts begin at that point. The public gateway limits how fast the app can read. Under bursts it answers `Too Many Requests`, and the sync retries the failed chunk on its next tick.
 
 ## Judging
 
-The judge's model is `gemini-4-hydrogen` on Google's paid tier, and the owner approved it. `JUDGE_MODEL` is empty in the current testnet setup, so the judge does not start and judgments stay advisory. When `JUDGE_MODEL` is set, briefs and delivery text go to Google. Google may use free-tier prompts to improve its products, and the paid tier is excluded from that. The key comes from `GEMINI_API_KEY`, and the app never prints it.
+The judge's model is DeepSeek V4.1 Flash (`deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`) on Nebius, in eu-south1. The owner approved it for the testnet on 8 Dec 2026, with a spend cap of 1.00 USD in any 24 hours (`JUDGE_SPEND_CAP_USD`). `npm run judge` needs `JUDGE_MODEL` set to that model ID, `JUDGE_SPEND_CAP_USD`, and the Nebius key, from `NEBIUS_API_KEY` or from the file named by `NEBIUS_KEY_FILE` (default `app/keys/nebius.key`). When the judge runs, briefs and delivery text go to Nebius. The owner says zero data retention (ZDR) is on for the Nebius account, and the app cannot check it. Nebius's public terms on training conflict between its documents, so the terms for this use are not confirmed. The app never prints the key.
 
 A failed model call (a timeout, an error, or an empty reply) sends nothing on chain on its first two tries, and the next pass tries again. The third try sends one Undetermined decision, if it ends before the cutoff. Each try sends the content to the model again.
 
@@ -80,8 +80,8 @@ A failed model call (a timeout, an error, or an empty reply) sends nothing on ch
 - The identity route is a placeholder. The testnet identity provider runs no real identity checks.
 - Both judge accounts are run by one operator on testnet, so the judges are not independent. The owner can register a judge it controls, revoke judges, or force a 50/50 split by revoking judges or setting a short decision time. The payee sees these terms before accepting.
 - A losing party's appeal ends in a 50/50 split if the appeal judge does not rule in time.
-- Judgments stay advisory until a live model run passes.
-- Each contract call costs test CCD, and calls get dearer as blocks are added, because all blocks sit in one contract state entry. The v3 deploy cost 759.50 CCD. Mainnet fees are not measured.
+- One live model run has passed on testnet (block 4, 8 Dec 2026). Its brief and delivery were synthetic, and one ruling does not measure judgment quality. The app still labels judgments advisory until the owner decides the wording.
+- Each contract call costs test CCD, and calls get dearer as blocks are added, because all blocks sit in one contract state entry. On 8 Dec 2026 an owner create cost 25.90 CCD, and a release cost 32.19 to 32.23 CCD. The v3 deploy cost 759.50 CCD. Mainnet fees are not measured.
 - The server holds the owner key and the verifier key for this demo. It has no login and listens on 127.0.0.1 only. Do not expose it.
 - Brief texts and delivery files are client material. The app removes them 30 days after their block closes. A stored file that no block uses is closed an hour after upload.
 - Before 23 Nov 2026 the app checked a badge only for validity, not for its owner. The check now also requires the payee account to own the badge. The smoke run used a badge owned by its payee, so its results stand.

@@ -1,6 +1,6 @@
 # Testnet end-to-end runs
 
-This file covers the testnet runs, in order: the v1 run on `<13109,0>` (21 Nov 2026), the v2 deployment and smoke run on `<13116,0>` (Gate 2, 22 Nov 2026), and the v2 live run on `<13116,0>` (22 Nov 2026). The v2 live run was the chain result until the v3 deployment. The v3 Gate 1 section records an offline check with no chain writes. The last section records the v3 testnet deployment on `<13128,0>`, which is now the current chain result.
+This file covers the testnet runs, in order: the v1 run on `<13109,0>` (21 Nov 2026), the v2 deployment and smoke run on `<13116,0>` (Gate 2, 22 Nov 2026), and the v2 live run on `<13116,0>` (22 Nov 2026). The v2 live run was the chain result until the v3 deployment. The v3 Gate 1 section records an offline check with no chain writes. The v3 deployment section records contract `<13128,0>`. The v3 Gate 3 section, at the end, records the 8 Dec 2026 model-ruled settlement on that contract, which is now the current chain result.
 
 ## v1 run (21 Nov 2026, contract `<13109,0>`)
 
@@ -68,7 +68,7 @@ The owner's receipts come from the contract's events. The check used `syncReceip
 
 - Events stored: 17, the same as the run: 1 Deposited, 4 BlockCreated, 3 BlockAccepted, 3 DeliverySubmitted, 2 ReleaseApproved, 2 Released, 2 PausedChanged.
 - Receipts: 2, one per release. The CSV has block 0 (2.000000 CCD) and block 2 (1.000000 CCD) to the payee. Their delivery hashes and release transactions match the chain state and the table above.
-- Catch-up was slow. A sync over the run's blocks hit "Bad Gateway" once, and one attempt ran for 15 minutes without finishing. The cause was not isolated. The app's sync loop logs a failed sync and retries on its next 15-second tick, so the cache catches up over several ticks.
+- Catch-up was slow. A sync over the run's blocks hit "Bad Gateway" once, and one attempt ran for 15 minutes without finishing. The cause was not isolated. The app's sync loop logs a failed sync and retries on its next 15-second tick, so the cache catches up over several ticks. Since 8 Dec 2026 a new cache starts at the chain tip, so a fresh cache skips this catch-up.
 ### Not covered
 
 - Real identity checks. The agent and owner identities are testnet test identities.
@@ -270,7 +270,7 @@ The owner's balance was 17940.776234 CCD at the start of the live run and 17314.
 - Blocks 4, 6 and 8 wait for the owner. Block 4 is Undetermined. Blocks 6 and 8 are held, so that the re-registered adjudicator cannot release them before the owner decides.
 - Open question: should a re-registered adjudicator's pending decisions stay releasable? The contract says yes today. The spec covers revocation only.
 - The revoke after the judge came 20 seconds after block 6's window had closed. The rule that a revoke stops an open window was tested live only by the window case (block 8).
-- The app's default receipts sync failed against this gateway from height 51142583 on, because the gateway refused bursts of 8 heights. A paced driver read one height at a time, with a 250 ms pause, to bring the receipts cache to the chain tip. It ran twice: after the live run and after the window case. The driver is a scratch file outside the app code. Before go-live, the app's sync must work under these gateway limits.
+- The app's default receipts sync failed against this gateway from height 51142583 on, because the gateway refused bursts of 8 heights. A paced driver read one height at a time, with a 250 ms pause, to bring the receipts cache to the chain tip. It ran twice: after the live run and after the window case. The driver is a scratch file outside the app code. Before go-live, the app's sync must work under these gateway limits. On 8 Dec 2026 a verification run of the sync hit the same limit, and a retry resumed from the stored cursor. The sync reads 20-block chunks, and the judge's scan reads at most 60 heights a pass (`JUDGE_SCAN_HEIGHTS` in `app/src/config.ts`).
 - Checks 33 and 42 have the same name, "adjudicator is active again". Both pass. The name was not changed.
 - The judge in this run is the advisory fake model `advisory-fake-model`. Its judgments show the mechanics only.
 - The app server holds the verifier seed on testnet, as disclosed. Anyone with that seed can sign badge attestations for this testnet contract.
@@ -351,10 +351,11 @@ The release account was created on 23 Nov (credential transaction `ac308ee3fdf9e
 
 The run came in two parts. Run 1 stopped at the spend guard before block D. Run 2 resumed from that state.
 
-- Run 1 (06:00:14 to 06:04:40 UTC, `logs/task14-smoke-run1.log`): a 50 CCD deposit, judge A registered, blocks A, B and C created, accepted, delivered, judged and released. The guard stopped the run before block D's create. Owner fees: 115.00 CCD.
+- Run 1 (06:00:14 to 06:04:40 UTC, `logs/task14-smoke-run1.log`): a 50 CCD deposit, judge A registered, blocks A, B and C created, accepted and delivered. Blocks A and C were judged and released. Block B was approved by the owner before any ruling and released on the approval path, with no judgment. The guard stopped the run before block D's create. Owner fees: 115.00 CCD.
 - Run 2 (06:25:14 to 06:27:21 UTC, `logs/task14-smoke-run2.log`): block D created (10 CCD), accepted, delivered and judged. Its release was denied by the daily cap, as the run expects. The owner paused the contract, a create during the pause was denied with Paused, and the owner ended the pause. Owner fees: 89.05 CCD.
 - Run 2 then failed on its own final read, which could not decode the state (see Findings). Its final check did not run.
 - Final check (06:38:22 UTC, `smoke-v3.ts --check`, read-only): blocks A, B and C Released; block D Delivered; next block id 4; ledger 15 CCD; 10 CCD reserved; not paused. It passed.
+- The rulings in this run were not made by a model. `smoke-v3.ts` sends judge A's ruling itself, with a fixed "satisfied" answer (`judgeAccepts`). The run tests the contract's rules and the spend guard. It does not test the judge's answers.
 
 ### Judge B
 
@@ -384,3 +385,120 @@ One synthetic judgment went through the judge's own prompt (`judge-v3.0`), the m
 - Failed calls: in the live judge, a failed model call records an Undetermined decision on chain at once, paid by the judge's account. The judge tries again on later passes, up to three attempts, and each attempt sends the content to the model again. Safety blocks are not final yet. Making them final needs a judge change.
 - Availability: one 503 in two calls. A short outage costs time. A block that uses up its attempts ends Undetermined, not with a wrong ruling.
 - Output limit: 22 answer tokens and 95 thinking tokens, far below the 16,384 ceiling. Nothing was cut short.
+
+## v3 Gate 2: 72-hour pause test (28 Nov 2026 UTC, contract `<13128,0>`)
+
+The owner approved this test on 28 Nov 2026. The owner paused the v3 contract once, and the pause ends by itself. `app/scripts/pause-v3.ts` sent the pause and one refused create. It did not send `set_paused(false)`, so the pause runs its full 72 hours. The pause ends at 2026-12-01T05:22:43.830Z.
+
+### Plan
+
+Read-only, 05:22:07 UTC, `pause-v3.ts --plan`:
+
+- Chain: next block id 4, judged ledger 15 CCD, reserved 10 CCD, not paused.
+- Owner fees 991.254869 CCD of the 1,400 CCD cap. Bounds: 20 CCD for `set_paused`, 18 CCD for the create. Worst case 1,029.25 CCD.
+
+### Transactions
+
+| Step | Transaction | Result | Owner fee |
+|---|---|---|---|
+| Owner pauses the contract (`set_paused(true)`) | `7f5daeb10d96bd8af19c9ec05bb68fd3958f22ff22ee99fe03798f64befa353c` | PausedChanged: paused, until 2026-12-01T05:22:43.830Z | 17.09 CCD |
+| Owner creates a 1 CCD block during the pause | `503aeb81ab7c206531f563239eccedbd0a46a6954c93807f34a61fb8c05b81aa` | Denied Paused, no block | 17.83 CCD |
+
+Owner fees went from 991.254869 CCD to 1,026.175870 CCD. Headroom under the cap is 373.82 CCD.
+
+### Checks
+
+- The pause end is 72 hours after the call. `pauseEndOk` allows 10 minutes either way. The difference here is about 4 seconds.
+- The refused create returned Denied Paused with no block. The next block id stayed 4, and the reserve stayed 10 CCD.
+- `pause-v3.ts --check` at 05:23:14 UTC: paused, 4,320 minutes left.
+- Send log: `logs/pause-v3-send.log`.
+
+### Result
+
+Block D was released on 8 Dec 2026 at 18:00:56 UTC, after the pause had ended (2026-12-01T05:22:43.830Z). The owner approved the release. Block D's ruling came from the advisory fake model of 23 Nov, so this release does not show a live judgment. The release went through, so the contract was not paused at that time. The read-only check planned for 1 Dec is not recorded in this file. See the v3 Gate 3 section.
+
+### Notes
+
+- Block B: approved by the owner before any ruling (`ReleaseApproved`), then released on the approval path. Blocks A and C were the judged blocks.
+- The contract keeps the pause end in the state after the pause ends. Its checks use `now < until`, so the pause is over once that time passes. `smoke-v3.ts --check` and `app/src/resume.ts` treat any stored pause end as a pause. They expect `null`, so they fail on this state until they are changed.
+- Each new pause call sets a new 72-hour end, so pauses can be chained. This is disclosed for the whitepaper.
+
+
+## Judge no-answer rule: review notes (28 Nov 2026 UTC)
+
+This change was committed as `f6361c6` on branch `judge-noanswer-f8` and merged into `payout-blocks` as `9368cc4` on 8 Dec 2026. The merge changes `README.md`, `app/src/judge.ts`, and `app/test/judge.test.ts`.
+
+A model call that gives no answer (a timeout, an HTTP error such as 429 or 503, an empty reply, or a network failure) sends nothing to the chain on that try. The row stays pending, and the next pass tries again. On the third no-answer, before the cutoff, the judge sends one final Undetermined and then stops. An answer that does not parse still records an Undetermined decision on that try, as before.
+
+Review 80953c57 (read-only, 28 Nov) approved the change, with no Critical or Important findings. Fresh checks at the review: `tsc` exit 0; judge tests 35 of 35 pass; full `npm test` 247 run, 243 pass, 0 fail, 4 skipped. On 8 Dec 2026 the full suite on the merge base `c8208d4` gave 313 tests, 309 pass, 0 fail, 4 skipped. A check with a stubbed fetch, which makes no network call, showed that the adapter throws for HTTP 429 (RESOURCE_EXHAUSTED), HTTP 503 (UNAVAILABLE), a timeout, and an empty reply. The real Gemini 429 and 503 replies have not been observed, because no call was made to produce them. The judge now calls Nebius, and no real 429 or 503 reply from it has been observed either.
+
+Two review notes are accepted as documented limits:
+
+- A no-answer clears the row's link to an earlier decision id. The chain keeps that decision's event. Only the row's pointer is lost.
+- A row that never reaches the attempt limit stays pending after the cutoff, and nothing is sent. The judge gives the block no ruling.
+
+## v3 Gate 3: model-ruled settlement on testnet (8 Dec 2026 UTC, contract `<13128,0>`)
+
+Gate 3 needed the owner's approval of a model provider and one live judged run. The owner chose DeepSeek V4.1 Flash on Nebius for the testnet judge at 09:15 UTC. At 17:44 UTC the owner approved the live judge run, with a spend cap of 1.00 USD in any 24 hours and zero data retention (ZDR) on. The owner approved each live step separately.
+
+**Result: settled on testnet, sign-off pending.** Block 4 was judged Accepted by a live model, and it was released to the payee. Block D was released on the owner's approval. Its ruling came from the advisory fake model of 23 Nov, so it is not a live ruling. Gate 3 sign-off is the owner's.
+
+### Pre-run check
+
+On 8 Dec 2026 at 09:06 UTC, five synthetic calls went to the same model. All five answered Accepted, with latencies of 418 to 865 ms, for 0.0013002 USD at list price in total. No chain call was made.
+
+### Chain steps
+
+| Step | Sent by | Transaction | Result | Fee (CCD) |
+|---|---|---|---|---|
+| Create block 4 (1 CCD) | Owner | [2dbcd8d6](https://ccdexplorer.io/testnet/transaction/2dbcd8d6b047e83b118594ef774defdcf8bd10b6484aa4f145a7022a10569192) | BlockCreated | 25.896724, owner |
+| Accept block 4 | Payee | [3a9349dc](https://ccdexplorer.io/testnet/transaction/3a9349dcbf62866b7444909f1e349b53283a0eacb8aad0bd817730f7d9a78159) | BlockAccepted | 26.763669, payee |
+| Deliver block 4 (file SHA-256 `35275fd8…`) | Payee | [e44e1dcd](https://ccdexplorer.io/testnet/transaction/e44e1dcd20de3cad5adbe79512e74c62e5aaf465b44ca98b2e6d236553a64a45) | DeliverySubmitted | 25.847032, payee |
+| Judge A records Accepted (decision `a3e7101a…`) | Judge A | [ddc1f1bd](https://ccdexplorer.io/testnet/transaction/ddc1f1bd33f2d10583eb9ec28c622d98aa268c01c04bfb8e87418ddcc94a3c65) | WindowOpened, DecisionRecorded | 29.033944, judge account |
+| Release block 4 (1 CCD to payee) | Release account | [d1e0cfe6](https://ccdexplorer.io/testnet/transaction/d1e0cfe6d8283184c8ebcafda2f5ffe3602da996df3aa4d688d88984d575b661) | Released, 17:52:28 UTC | 32.188880, owner as sponsor |
+| Release block D (10 CCD to payee) | Release account | [be97a059](https://ccdexplorer.io/testnet/transaction/be97a05919c7f7dba82b58535cba7a1e38258ce92d7f29743bcabd2d7f674bfc) | Released, 18:00:56 UTC | 32.234496, owner as sponsor |
+
+The model call for block 4 took 1,293 ms. Tokens: prompt 311, answer 23, thinking 579. Cost was 0.001631 USD at list price, under the 1.00 USD cap. The decision landed at 17:45:23 UTC, and the review window closed at 17:46:23 UTC. Block 4 was released with no appeal. The judge process was stopped at about 17:52 UTC, after its one ruling. Decision id `a3e7101ae1cf01f38ebbbd4e98bead8995fbe3ab548c34b11d2e2982c797c60d`, evidence hash `cca1dfcdc19bdeb7ed041a18709d09651290a7def0e773173054066aa80bc1c2`.
+
+### Contract state after Gate 3
+
+- Blocks 0 to 4 are all Released. The next block id is 5.
+- Contract free balance 14.000000 CCD.
+- Judges A and B are active.
+- Not paused. The pause ended at 2026-12-01T05:22:43.830Z, and the stored pause end stays in the state.
+- Owner fees since the v3 setup: 1,116.495970 CCD of the 1,400 CCD cap.
+
+### Fees above the approvals and guidance
+
+The owner has not yet accepted these overruns:
+
+- Release of block 4: 32.19 CCD, against the 26 CCD in its approval.
+- Judge decision: 29.03 CCD, against the 27 CCD estimate in its approval.
+- Create of block 4: 25.90 CCD, above the 20 to 25 CCD guidance.
+- Release of block D: 32.23 CCD, against about 32 CCD in its approval.
+
+### Caveats
+
+- Judges A and B are run by one operator, so their rulings are not independent. Only judge A ruled in Gate 3.
+- The brief and delivery were synthetic. One ruling does not measure judgment quality, so the app still labels judgments advisory. The owner decides the wording.
+- The owner stated that ZDR is on for the Nebius account. The agent cannot read that setting. Nebius's public terms conflict on training, so whether they suit real content is an open owner decision: ZDR only, or synthetic content only.
+
+### Receipts sync bug (found 8 Dec 2026, fix on branch `receipts-release-fix`)
+
+From block D's release at 18:00:56 UTC, every sync tick failed with `NOT NULL constraint failed: receipts.payee`, and the receipts CSV stopped at block 4. A receipt took the payee, the delivery hash, and the ruling ids from the cache's events only. A new cache starts at the chain tip, so the cache held no creation event for block D. A failed chunk rolled back and kept its cursor, so every tick failed the same way.
+
+The fix takes those facts from the contract block when the cache holds no event for them. A test reproduced the failure first: a block created before the cache started, then released. On a copy of the live cache, the stalled chunk now syncs. Block D (id 3) gets its receipt, with the payee and hashes from the contract, and the cursor moves past the stalled chunk. The live CSV shows block D only after the branch is merged and the demo server restarts.
+
+Blocks 0 to 2 were released before the cache started, so the cache has no receipts for them. A backfill needs a bounded scan of the early chain, and the owner has not chosen one.
+
+### Spend guard bounds (8 Dec 2026, branch `call-bounds`)
+
+The create bound (18 CCD) and the release bound (23 CCD) in `app/src/spend.ts` were below the 8 Dec costs. With those costs, the bound test failed first on the create bound. With the old release bound, it also fails on the release assertion. The bounds are now 30 CCD for a create and 36 CCD for a release. The full suite gave 313 tests, 309 pass, 0 fail, 4 skipped, and `tsc --noEmit` exits 0.
+
+### Open for the owner
+
+- Gate 3 sign-off.
+- ZDR only, or synthetic content only, for Nebius.
+- The advisory label wording. The owner and payee pages in `app/public` still say judgments are advisory until a live model run passes.
+- Receipts backfill for blocks 0 to 2.
+- Restart of the demo server after the receipts fix merges.
