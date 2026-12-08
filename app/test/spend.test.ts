@@ -40,6 +40,10 @@ test('each bound is above the most that kind of call has cost on testnet', () =>
   assert.ok(CALL_BOUNDS_MICRO_CCD.release > 32_234_496n);
 });
 
+test('the approve bound is above the 8 Dec approval of block 5, which cost 28.987854 CCD', () => {
+  assert.ok(CALL_BOUNDS_MICRO_CCD.approve > 28_987_854n);
+});
+
 test('the resume fits under the cap even if every call uses its bound', () => {
   // The fees after block D's release on 8 Dec were 1,116.495970 CCD. The worst case: a create and a release, a pause and its resume, and a refused create.
   const b = CALL_BOUNDS_MICRO_CCD;
