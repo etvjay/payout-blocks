@@ -16,7 +16,7 @@ Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no vo
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 to 0:20 | Title, then the owner page | Freelancers often wait for pay after the work is done. A 2024 Hong Kong survey of 212 people found 62.3% had payment delays on their most recent job. Bectu's 2025 survey found 37% of freelancers say late pay hurt their cash flow or put them in debt. |
+| 0:00 to 0:20 | Title, then the owner page | Freelancers often wait for pay after the work is done. A 2024 Hong Kong study of 212 video production workers found 62.3% had payment delays on their most recent job. Bectu's 2025 survey found 37% of freelancers say late pay hurt their cash flow or put them in debt. |
 | 0:20 to 0:50 | Owner page: create a block for the payee, 2 CCD, due in seven days | The owner funds the block on chain. The contract reserves the amount. |
 | 0:50 to 1:15 | Payee page: enter the agent's badge id, accept the block | The payee accepts only with the agent's badge. The server checks the badge in the registry first. |
 | 1:15 to 1:35 | Payee page: send the delivered file | The browser computes the file's SHA-256. The server checks the block, stores the file, and then sends the hash to the chain. |
@@ -31,4 +31,4 @@ Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no vo
 - The final cut uses on-screen captions, not a voiceover. The Say column gives each caption's point. The explorer scene shows test amounts in euros, and its caption says so.
 - Use the transaction hashes from the real runs, recorded in `docs/e2e-results.md`, `docs/live-browser-run.md` and `docs/demo-recording.md`.
 - Do not describe the identity as real, or the approval as signed by the owner's wallet.
-- Do not describe a judgment as a real judge's decision. Say it is advisory. If the demo shows the judgment path, use the testnet review window of 60 seconds and say so on screen.
+- Do not describe a judgment as a real judge's decision. Say which rulings a live model made, and call a ruling from the advisory fake model advisory. If the demo shows the judgment path, use the testnet review window of 60 seconds and say so on screen.

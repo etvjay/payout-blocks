@@ -441,7 +441,7 @@ Two review notes are accepted as documented limits:
 
 Gate 3 needed the owner's approval of a model provider and one live judged run. The owner chose DeepSeek V4.1 Flash on Nebius for the testnet judge at 09:15 UTC. At 17:44 UTC the owner approved the live judge run, with a spend cap of 1.00 USD in any 24 hours and zero data retention (ZDR) on. The owner approved each live step separately.
 
-**Result: settled on testnet, sign-off pending.** Block 4 was judged Accepted by a live model, and it was released to the payee. Block D was released on the owner's approval. Its ruling came from the advisory fake model of 23 Nov, so it is not a live ruling. Gate 3 sign-off is the owner's.
+**Result: settled on testnet, signed off by the owner on 8 Dec 2026.** Block 4 was judged Accepted by a live model, and it was released to the payee. Block D was released on the owner's approval. Its ruling came from the advisory fake model of 23 Nov, so it is not a live ruling. The owner signed off Gate 3 on 8 Dec 2026.
 
 ### Pre-run check
 
@@ -480,25 +480,17 @@ The owner has not yet accepted these overruns:
 ### Caveats
 
 - Judges A and B are run by one operator, so their rulings are not independent. Only judge A ruled in Gate 3.
-- The brief and delivery were synthetic. One ruling does not measure judgment quality, so the app still labels judgments advisory. The owner decides the wording.
-- The owner stated that ZDR is on for the Nebius account. The agent cannot read that setting. Nebius's public terms conflict on training, so whether they suit real content is an open owner decision: ZDR only, or synthetic content only.
+- The brief and delivery were synthetic. One ruling does not measure judgment quality. The owner and payee pages now say which rulings a live model made.
+- The owner stated that ZDR is on for the Nebius account, and on 8 Dec 2026 chose to keep it on. The agent cannot read that setting. Nebius's public terms conflict on training, so the terms for real client content are not confirmed. Gate 3 sent only synthetic brief and delivery text to Nebius.
 
-### Receipts sync bug (found 8 Dec 2026, fix on branch `receipts-release-fix`)
+### Receipts sync bug (found and fixed 8 Dec 2026, merged from `receipts-release-fix`)
 
 From block D's release at 18:00:56 UTC, every sync tick failed with `NOT NULL constraint failed: receipts.payee`, and the receipts CSV stopped at block 4. A receipt took the payee, the delivery hash, and the ruling ids from the cache's events only. A new cache starts at the chain tip, so the cache held no creation event for block D. A failed chunk rolled back and kept its cursor, so every tick failed the same way.
 
-The fix takes those facts from the contract block when the cache holds no event for them. A test reproduced the failure first: a block created before the cache started, then released. On a copy of the live cache, the stalled chunk now syncs. Block D (id 3) gets its receipt, with the payee and hashes from the contract, and the cursor moves past the stalled chunk. The live CSV shows block D only after the branch is merged and the demo server restarts.
+The fix takes those facts from the contract block when the cache holds no event for them. A test reproduced the failure first: a block created before the cache started, then released. On a copy of the live cache, the stalled chunk now syncs. Block D (id 3) gets its receipt, with the payee and hashes from the contract, and the cursor moves past the stalled chunk. The branch is merged, and the demo server restarted on the merged code on 8 Dec 2026. The live CSV now shows block D (transaction be97a059).
 
-Blocks 0 to 2 were released before the cache started, so the cache has no receipts for them. A backfill needs a bounded scan of the early chain, and the owner has not chosen one.
+Blocks 0 to 2 were released before the cache started, so the cache has no receipts for them. The owner chose no backfill, so these blocks stay a documented gap.
 
 ### Spend guard bounds (8 Dec 2026, branch `call-bounds`)
 
 The create bound (18 CCD) and the release bound (23 CCD) in `app/src/spend.ts` were below the 8 Dec costs. With those costs, the bound test failed first on the create bound. With the old release bound, it also fails on the release assertion. The bounds are now 30 CCD for a create and 36 CCD for a release. The full suite gave 313 tests, 309 pass, 0 fail, 4 skipped, and `tsc --noEmit` exits 0.
-
-### Open for the owner
-
-- Gate 3 sign-off.
-- ZDR only, or synthetic content only, for Nebius.
-- The advisory label wording. The owner and payee pages in `app/public` still say judgments are advisory until a live model run passes.
-- Receipts backfill for blocks 0 to 2.
-- Restart of the demo server after the receipts fix merges.

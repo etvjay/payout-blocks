@@ -80,7 +80,7 @@ A failed model call (a timeout, an error, or an empty reply) sends nothing on ch
 - The identity route is a placeholder. The testnet identity provider runs no real identity checks.
 - Both judge accounts are run by one operator on testnet, so the judges are not independent. The owner can register a judge it controls, revoke judges, or force a 50/50 split by revoking judges or setting a short decision time. The payee sees these terms before accepting.
 - A losing party's appeal ends in a 50/50 split if the appeal judge does not rule in time.
-- One live model run has passed on testnet (block 4, 8 Dec 2026). Its brief and delivery were synthetic, and one ruling does not measure judgment quality. The app still labels judgments advisory until the owner decides the wording.
+- One live model run has passed on testnet (block 4, 8 Dec 2026). Its brief and delivery were synthetic, and one ruling does not measure judgment quality. The owner and payee pages now say which rulings a live model made.
 - Each contract call costs test CCD, and calls get dearer as blocks are added, because all blocks sit in one contract state entry. On 8 Dec 2026 an owner create cost 25.90 CCD, and a release cost 32.19 to 32.23 CCD. The v3 deploy cost 759.50 CCD. Mainnet fees are not measured.
 - The server holds the owner key and the verifier key for this demo. It has no login and listens on 127.0.0.1 only. Do not expose it.
 - Brief texts and delivery files are client material. The app removes them 30 days after their block closes. A stored file that no block uses is closed an hour after upload.

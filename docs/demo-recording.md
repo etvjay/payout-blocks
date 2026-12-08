@@ -6,7 +6,7 @@ The demo video is recorded on the live testnet pages. Every write is a real test
 
 - No v2 demo video is recorded yet. The video in `docs/demo/payout-blocks-demo.mp4` is the v1 recording, made on contract `<13109,0>`.
 - The v2 live browser run passed 11 of 11 checks on contract `<13116,0>` (block 7, approval path). See [live-browser-run.md](live-browser-run.md). The v2 screenshots are `docs/screenshots/v2-*.png`.
-- A v2 recording needs these on screen: the advisory label on judgments, the 60-second review window on testnet, the testnet disclosure, and the refusal reasons from [e2e-results.md](e2e-results.md) (DailyCap, Held, AdjudicatorRevoked).
+- A v2 recording needs these on screen: the note on which rulings a live model made (it replaced the advisory label on 8 Dec 2026), the 60-second review window on testnet, the testnet disclosure, and the refusal reasons from [e2e-results.md](e2e-results.md) (DailyCap, Held, AdjudicatorRevoked).
 - Record it on the guarded server (C-1 fix). The owner, payee and decisions pages passed 9 of 9 checks there. See [e2e-results.md](e2e-results.md).
 
 ## Runs
