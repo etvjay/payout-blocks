@@ -59,6 +59,12 @@ export const JUDGE_TIMEOUT_MS = 60_000;
 export const JUDGE_CUTOFF_MS = 60_000;
 
 /**
+ * The most blocks one judge pass reads while it looks for a decision it sent. A pass keeps its place, so a long gap is read
+ * over several passes, and no ruling is sent until the gap has been read.
+ */
+export const JUDGE_SCAN_HEIGHTS = 60;
+
+/**
  * How long after a delivery the judge waits for its file. The server stores the file before the chain records the delivery,
  * so a missing file is rare. The judge still waits this long for one, and does not rule on it yet.
  */
