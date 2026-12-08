@@ -1,6 +1,6 @@
 # Testnet end-to-end runs
 
-This file covers the testnet runs, in order: the v1 run on `<13109,0>` (21 Nov 2026), the v2 deployment and smoke run on `<13116,0>` (Gate 2, 22 Nov 2026), and the v2 live run on `<13116,0>` (22 Nov 2026). The v2 live run was the chain result until the v3 deployment. The v3 Gate 1 section records an offline check with no chain writes. The v3 deployment section records contract `<13128,0>`. The v3 Gate 3 section, at the end, records the 8 Dec 2026 model-ruled settlement on that contract, which is now the current chain result.
+This file covers the testnet runs, in order: the v1 run on `<13109,0>` (21 Nov 2026), the v2 deployment and smoke run on `<13116,0>` (Gate 2, 22 Nov 2026), and the v2 live run on `<13116,0>` (22 Nov 2026). The v2 live run was the chain result until the v3 deployment. The v3 Gate 1 section records an offline check with no chain writes. The v3 deployment section records contract `<13128,0>`. The v3 Gate 3 section and the block 5 demo run section, at the end, record the 8 Dec 2026 settlements on that contract. Block 5 is the latest chain result.
 
 ## v1 run (21 Nov 2026, contract `<13109,0>`)
 
@@ -470,7 +470,7 @@ The model call for block 4 took 1,293 ms. Tokens: prompt 311, answer 23, thinkin
 
 ### Fees above the approvals and guidance
 
-The owner has not yet accepted these overruns:
+The owner accepted these overruns as recorded on 8 Dec 2026:
 
 - Release of block 4: 32.19 CCD, against the 26 CCD in its approval.
 - Judge decision: 29.03 CCD, against the 27 CCD estimate in its approval.
@@ -494,3 +494,55 @@ Blocks 0 to 2 were released before the cache started, so the cache has no receip
 ### Spend guard bounds (8 Dec 2026, branch `call-bounds`)
 
 The create bound (18 CCD) and the release bound (23 CCD) in `app/src/spend.ts` were below the 8 Dec costs. With those costs, the bound test failed first on the create bound. With the old release bound, it also fails on the release assertion. The bounds are now 30 CCD for a create and 36 CCD for a release. The full suite gave 313 tests, 309 pass, 0 fail, 4 skipped, and `tsc --noEmit` exits 0.
+
+## v3 demo run: block 5 (8 Dec 2026 UTC, contract `<13128,0>`)
+
+The demo run used the v3 contract to create, accept, deliver, approve and release one 2 CCD block. The owner approved the run with a 100 CCD limit on the owner's spend. The brief and the delivery were synthetic. The owner approved the release, so no judge ruled on block 5, and no model was called.
+
+### Pre-run check
+
+Read-only, at 20:38 UTC on 8 Dec 2026:
+
+- The contract was not paused. Its free balance was 14.000000 CCD, and the next block id was 5.
+- The payee's agent badge, `JyP9VsLzkvyGx1Ti9UY4V` (token 1385), was valid, and its registry status was Active.
+- Balances: owner 16,078.917911 CCD, payee 19,834.756548 CCD, release account 19,994.826989 CCD.
+- Owner fees since the v3 setup: 1,116.495970 CCD of the 1,400 CCD cap.
+
+### Chain steps
+
+| Step | Sent by | Transaction | Result | Fee (CCD) |
+|---|---|---|---|---|
+| Create block 5 (2 CCD) | Owner | [4a2b8b5f](https://ccdexplorer.io/testnet/transaction/4a2b8b5f62607ab84b300daadc5a5e79f5e1e94e1fb64542d92406ab58a80c2d) | BlockCreated | 29.964607, owner |
+| Accept block 5 | Payee | [b214eddd](https://ccdexplorer.io/testnet/transaction/b214eddd82a4291411ed23c541cc369c22ee32f3f788b4c4d4829feb17ae43e3) | BlockAccepted | 30.756862, payee |
+| Deliver block 5 (file SHA-256 `a658576b…`) | Payee | [f24a601b](https://ccdexplorer.io/testnet/transaction/f24a601bbad1ef0ee37b6da55c9915a7501716627c7b0942465b8bc3e589b53c) | DeliverySubmitted | 29.823520, payee |
+| Approve block 5 | Owner | [b09ead97](https://ccdexplorer.io/testnet/transaction/b09ead978305f99eaec6df642fa20c12f3b7387114a88a7a3e31bc0927f9a252) | ReleaseApproved | 28.987854, owner |
+| Release block 5 (2 CCD to payee) | Release account | [fcd45af6](https://ccdexplorer.io/testnet/transaction/fcd45af6605c97ae51aa70b14bcedcd07f6690c6e2ea281fe6f265e7eddefa2c) | Released | 34.490228, owner as sponsor |
+
+None of the five calls shows a Denied event.
+
+### Result and fees
+
+- Block 5 was released. The payee received 2.000000 CCD. Blocks 0 to 5 are all Released.
+- The contract's free balance is 12.000000 CCD, and it is not paused.
+- Owner spend on the run: 93.442689 CCD (create, approve and the sponsored release). This was under the 100 CCD limit.
+- Payee fees: 60.580382 CCD (accept and delivery).
+- Both accounts: 154.02 CCD. The estimate shown to the owner was 123 to 137 CCD.
+- Owner fees since the v3 setup: 1,209.938659 CCD, leaving 190.06 CCD under the 1,400 CCD cap.
+- The app's receipts sync hit the gateway's rate limit once, then logged one new receipt.
+
+Create, accept and delivery each cost about 4 CCD more than the same step for block 4, about 15 to 16% more. The release cost 2.30 CCD more than block 4's release. The approval cost 28.99 CCD, against 12.05 CCD for the approval of block B in the 23 Nov smoke run. The cause is not established. The contract holds more state now, and the network price may have changed. A read-only check of the network's energy rate would tell the two apart. That check has not been run.
+
+### Spend guard bounds (8 Dec 2026, branch `approve-bound`)
+
+The approve cost 28.99 CCD, over its 18 CCD bound, so the spend guard reserved too little for it. The approve bound is now 32 CCD. That change is committed as `d57530d` on branch `approve-bound`.
+
+The create bound (30 CCD) was 0.04 CCD above the block 5 create (29.96 CCD). The release bound (36 CCD) was 1.51 CCD above the block 5 release (34.49 CCD). On the same branch, these bounds are now 33 CCD and 38 CCD. Each change was tested red, then green. The create and release change is committed as `81a811b29306def1cdc0780ec1ec585150a208e0` on branch `approve-bound`.
+
+The full suite on the branch gave 319 tests, 315 pass, 0 fail, 4 skipped, and `tsc --noEmit` exits 0.
+
+### Owner decisions (8 Dec 2026)
+
+- The owner approved the run with a 100 CCD limit on the owner's spend.
+- The owner accepted the run's fees as recorded.
+- The owner raised the approve bound to 32 CCD, and set the create and release bounds to 33 and 38 CCD.
+- The owner decided to film block 5 as it stands. The video needs no new chain calls and no CCD.
