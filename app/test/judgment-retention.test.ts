@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { before, test } from 'node:test';
+import { after, before, test } from 'node:test';
 import { db, useDatabase } from '../src/db.ts';
 import { markClosed, purgeExpired, sha256Hex, storeDelivery, useUploadDir } from '../src/uploads.ts';
 
@@ -17,9 +17,15 @@ const OPEN = Buffer.from('Delivery of a block that is still open.');
 const OPEN_DELIVERY = sha256Hex(OPEN);
 const ANSWER = 'The delivery says: Delivery text that the model quoted.';
 
+const uploadDir = mkdtempSync(join(tmpdir(), 'pb-retention-'));
+
 before(() => {
   useDatabase(':memory:');
-  useUploadDir(mkdtempSync(join(tmpdir(), 'pb-retention-')));
+  useUploadDir(uploadDir);
+});
+
+after(() => {
+  rmSync(uploadDir, { recursive: true, force: true });
 });
 
 function judge(blockId: number, deliveryHash: string): void {

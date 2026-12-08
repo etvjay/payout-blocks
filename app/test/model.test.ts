@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -92,11 +92,15 @@ test('a_model_that_is_not_approved_is_refused', () => {
 
 test('the_anthropic_key_comes_from_the_environment_or_the_key_file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pb-key-'));
-  const file = join(dir, 'anthropic.key');
-  writeFileSync(file, `${KEY}\n`);
-  assert.equal(anthropicKey({ ANTHROPIC_API_KEY: ' from-env ' }, file), 'from-env');
-  assert.equal(anthropicKey({}, file), KEY);
-  assert.throws(() => anthropicKey({}, join(dir, 'missing.key')), /ANTHROPIC_API_KEY/);
+  try {
+    const file = join(dir, 'anthropic.key');
+    writeFileSync(file, `${KEY}\n`);
+    assert.equal(anthropicKey({ ANTHROPIC_API_KEY: ' from-env ' }, file), 'from-env');
+    assert.equal(anthropicKey({}, file), KEY);
+    assert.throws(() => anthropicKey({}, join(dir, 'missing.key')), /ANTHROPIC_API_KEY/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the_gemini_request_names_the_pinned_model_and_asks_for_json', async () => {
