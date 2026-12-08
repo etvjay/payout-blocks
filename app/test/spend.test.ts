@@ -44,6 +44,14 @@ test('the approve bound is above the 8 Dec approval of block 5, which cost 28.98
   assert.ok(CALL_BOUNDS_MICRO_CCD.approve > 28_987_854n);
 });
 
+test('the create bound is at least 10% above the block 5 create, 29.964607 CCD', () => {
+  assert.ok(CALL_BOUNDS_MICRO_CCD.create * 10n >= 29_964_607n * 11n);
+});
+
+test('the release bound is at least 10% above the block 5 release, 34.490228 CCD', () => {
+  assert.ok(CALL_BOUNDS_MICRO_CCD.release * 10n >= 34_490_228n * 11n);
+});
+
 test('the resume fits under the cap even if every call uses its bound', () => {
   // The fees after block D's release on 8 Dec were 1,116.495970 CCD. The worst case: a create and a release, a pause and its resume, and a refused create.
   const b = CALL_BOUNDS_MICRO_CCD;
