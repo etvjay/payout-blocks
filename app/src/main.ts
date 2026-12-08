@@ -1,15 +1,18 @@
 import * as chain from './chain.ts';
 import { runReleaseOnce } from './agent.ts';
+import { loopsToStart, releaseLoopOn } from './loops.ts';
 import { syncReceipts } from './receipts.ts';
 import { createApp } from './server.ts';
 import { purgeExpired, startRetentionClocks } from './uploads.ts';
 
-// Serves the owner and payee pages, releases eligible blocks, keeps the receipts current, and ends the retention of client
-// material. The routes have no login, so the server listens on localhost only.
+// Serves the owner and payee pages, releases eligible blocks (unless RELEASE_LOOP=off), keeps the receipts current, and ends
+// the retention of client material. The routes have no login, so the server listens on localhost only.
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3000);
 const LOOP_EVERY_MS = 15_000;
+// RELEASE_LOOP=off turns the release loop off. Then no release, settlement, or expired refund goes out on its own.
+const RELEASE_ON = releaseLoopOn(process.env.RELEASE_LOOP);
 
 /** Wraps one step of a loop so that a run never overlaps the previous one. A failed run is logged and tried on the next tick. */
 function loop(name: string, step: () => Promise<void>): () => Promise<void> {
@@ -50,9 +53,10 @@ const retention = loop('retention', async () => {
 
 createApp().listen(PORT, HOST, () => {
   console.log(`Payout blocks: http://${HOST}:${PORT}/owner.html and http://${HOST}:${PORT}/payee.html`);
+  if (!RELEASE_ON) console.log('Release loop off (RELEASE_LOOP=off): no release, settlement, or refund goes out on its own.');
 });
 
-for (const tick of [release, sync, retention]) {
+for (const tick of loopsToStart({ release, sync, retention }, RELEASE_ON)) {
   void tick();
   setInterval(() => void tick(), LOOP_EVERY_MS);
 }
