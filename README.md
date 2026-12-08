@@ -70,7 +70,7 @@ The receipts cache is `app/data/payout-blocks-v3.sqlite`, or the path in `DB_FIL
 
 The judge's model is `gemini-4-hydrogen` on Google's paid tier, and the owner approved it. `JUDGE_MODEL` is empty in the current testnet setup, so the judge does not start and judgments stay advisory. When `JUDGE_MODEL` is set, briefs and delivery text go to Google. Google may use free-tier prompts to improve its products, and the paid tier is excluded from that. The key comes from `GEMINI_API_KEY`, and the app never prints it.
 
-A failed model call submits an Undetermined decision on chain straight away. A later pass can try again, up to three attempts per delivery. Each attempt sends the content to the model again.
+A failed model call (a timeout, an error, or an empty reply) sends nothing on chain on its first two tries, and the next pass tries again. The third try sends one Undetermined decision, if it ends before the cutoff. Each try sends the content to the model again.
 
 ## Limits
 
