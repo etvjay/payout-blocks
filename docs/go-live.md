@@ -44,7 +44,7 @@ A payee needs a Concordium account, and the account needs an identity, before it
 - Judges: two adjudicator accounts, both held by the judge process and both run by the owner on testnet. Their rulings are not independent (see the trust limits in the [v3 design](superpowers/specs/2026-11-22-payout-blocks-v3-design.md)).
 - Judge model: none is configured on testnet (`JUDGE_MODEL` is empty). One synthetic judgment ran through Gemini on 23 Nov 2026 (`gemini-4-hydrogen`, 0.001244 USD at list price, 54 seconds). That is close to the 60-second judge timeout, so item 7 and the timeout need a measured check before the live runs.
 - Testnet windows and decision times run from 60 seconds to 7 days. The defaults are 48 hours for the window and 72 hours for the decision.
-- Owner-paid testnet fees through 23 Nov 2026 were about 991 CCD of the 1,200 CCD approved. That covers the deploy, setup, smoke run, judge B registration, and the x402 spike.
+- Owner-paid testnet fees through 23 Nov 2026 were about 991 CCD of the 1,200 CCD approved. That covers the deploy, setup, smoke run, judge B registration, and the x402 spike. On 23 Nov 2026 the owner raised the cap to 1,400 CCD for the pause test and the judged runs (`OWNER_FEE_CAP_MICRO_CCD` in `app/src/spend.ts`).
 
 ## v2 testnet build (22 Nov 2026, kept for the record)
 
