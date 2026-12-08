@@ -1,19 +1,23 @@
 import * as chain from './chain.ts';
 import { loadDeployRecord } from './config.ts';
 import { judgeOnce, type JudgeDeps } from './judge.ts';
+import { judgeSpendFromConfig, type JudgeSpend } from './judge-spend.ts';
 import { modelFromConfig } from './model.ts';
 import { briefText, deliveryFile } from './uploads.ts';
 
 // The judge process. It records one decision per ruling on chain, and it is the only process that loads the judge keys
 // (judgeA and judgeB). The owner and payee server does not import this file. Run it with `npm run judge`. With no model
-// configured it does nothing, and judgments stay advisory.
+// configured it does nothing, and judgments stay advisory. A model also needs a spend cap, JUDGE_SPEND_CAP_USD, or the
+// judge does not start.
 
 const EVERY_MS = 30_000;
 
 function main(): void {
   let model: ReturnType<typeof modelFromConfig>;
+  let spend: JudgeSpend;
   try {
-    model = modelFromConfig();
+    spend = judgeSpendFromConfig();
+    model = modelFromConfig({ onUsage: spend.onUsage });
   } catch (error) {
     console.log(`judge: not started. ${error instanceof Error ? error.message : String(error)}`);
     return;
@@ -29,6 +33,7 @@ function main(): void {
     briefText,
     deliveryFile,
     model,
+    spend,
     now: () => new Date(),
     judges: [
       { name: 'judgeA', address: record.judgeA },
@@ -48,7 +53,7 @@ function main(): void {
       busy = false;
     }
   };
-  console.log(`judge: running with model ${model.id}, every ${EVERY_MS / 1000} seconds`);
+  console.log(`judge: running with model ${model.id}, spend cap ${spend.capUsd} USD in any 24 hours, every ${EVERY_MS / 1000} seconds`);
   void tick();
   setInterval(() => void tick(), EVERY_MS);
 }

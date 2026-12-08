@@ -48,7 +48,7 @@ cd app
 npm install
 npm test                  # offline tests, no network
 npm start                 # owner, payee and decision pages on http://127.0.0.1:3000
-npm run judge             # judge worker, a separate process; it needs JUDGE_MODEL
+npm run judge             # judge worker, a separate process; it needs JUDGE_MODEL and JUDGE_SPEND_CAP_USD
 npm run test:live         # read-only checks of the testnet
 ```
 

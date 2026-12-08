@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { anthropicKey, geminiKey, geminiModel, modelForId, providerModel } from '../src/model.ts';
+import { type ApiError, anthropicKey, geminiKey, geminiModel, modelForId, providerModel } from '../src/model.ts';
 
 const KEY = 'sk-ant-test-only-key';
 const GEMINI_KEY = 'gemini-test-only-key';
@@ -63,6 +63,7 @@ test('a_refused_call_names_the_status_and_error_type_only', async () => {
   const { fetchImpl } = server(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
   await assert.rejects(anthropic(fetchImpl).complete(PROMPT, 5_000), (error: Error) => {
     assert.match(error.message, /401/);
+    assert.equal((error as ApiError).status, 401);
     assert.match(error.message, /authentication_error/);
     assert.doesNotMatch(error.message, /sk-ant/);
     assert.doesNotMatch(error.message, /Check this delivery/);
@@ -138,6 +139,7 @@ test('a_refused_gemini_call_names_the_status_and_error_status_only', async () =>
   });
   await assert.rejects(geminiModel(GEMINI_MODEL, { apiKey: GEMINI_KEY, fetch: fetchImpl }).complete(PROMPT, 5_000), (error: Error) => {
     assert.match(error.message, /400/);
+    assert.equal((error as ApiError).status, 400);
     assert.match(error.message, /INVALID_ARGUMENT/);
     assert.doesNotMatch(error.message, /gemini-test-only/);
     assert.doesNotMatch(error.message, /Check this delivery/);
