@@ -37,7 +37,7 @@ Status: approved by the owner on 22 Nov 2026, to be run inline with executing-pl
 - Cost: v2 calls cost 4.7 to 7.6 CCD, and some reached about 25 CCD later (cause unchecked). A denied call costs the same as a success. The v3 deploy needs the owner's budget approval after Task 12's measurement.
 - Disk: the root filesystem had about 4.3 GB free on 22 Nov. Check `df -h /` before each build, because Rust builds need room. Delete nothing without the owner's OK.
 - Git: no commit until the owner sets git identity and approves commits. Until then, changes stay uncommitted, and the report says so.
-- Snapshot first: there is no git history. Before Task 1, copy `contract/src`, `contract/tests`, and `app/src` (source only) to `/home/ubuntu/payout-blocks-v2-snapshot/`, outside the repository.
+- Snapshot first: there is no git history. Before Task 1, copy `contract/src`, `contract/tests`, and `app/src` (source only) to `<snapshot-dir>/`, outside the repository.
 
 ## Review Focus
 

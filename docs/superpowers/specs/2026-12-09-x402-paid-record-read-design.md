@@ -2,7 +2,7 @@
 
 Status: approved as written by the owner on 9 Dec 2026 (AskUser: "Approve as written"). Nothing is built, committed, or sent to the chain yet. Approved: the paid record read approach, and a sponsor key held by a separate facilitator process. Next: the implementation plan, then a test-first build.
 
-Project: /home/ubuntu/payout-blocks. Work goes in the worktree /home/ubuntu/worktrees/payout-blocks/x402-paid-read (branch x402-paid-read from 946e20a).
+Project: `<repo>`. Work goes in the worktree `<worktrees>/x402-paid-read` (branch x402-paid-read from 946e20a).
 
 Builds on:
 - The x402 spike: `app/spike-x402/` and `docs/x402-spike.md` (one payment on testnet, 23 Nov 2026). The spike code is throwaway. The build moves its checks into `app/src`, with tests.

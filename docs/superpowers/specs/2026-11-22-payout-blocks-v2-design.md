@@ -2,7 +2,7 @@
 
 Status: approved by the owner (22 Nov 2026) after the builder check. Next: the implementation plan. Nothing is built yet.
 Builds on: docs/superpowers/specs/2026-11-21-production-payout-blocks-design.md. The v1 contract (testnet 13109,0) stays deployed as the record of the first run. v2 is a new contract instance.
-Project: /home/ubuntu/payout-blocks
+Project: `<repo>`
 
 ## Intent and why
 

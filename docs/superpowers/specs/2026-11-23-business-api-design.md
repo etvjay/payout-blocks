@@ -2,7 +2,7 @@
 
 Status: approved by the owner (23 Nov 2026), revised after the builder check and the owner's answers on fees. Nothing is built, and nothing is sent to the chain before the owner approves each step.
 Builds on: docs/superpowers/specs/2026-11-22-payout-blocks-v3-design.md. Uses the v3 contract (testnet <13128,0>) unchanged. No redeploy.
-Project: /home/ubuntu/payout-blocks
+Project: `<repo>`
 
 ## Intent and why
 

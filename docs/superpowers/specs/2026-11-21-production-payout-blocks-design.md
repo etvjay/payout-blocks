@@ -1,7 +1,7 @@
 # Production payout blocks: design
 
 Status: approved 21 Nov 2026, with on-chain enforcement
-Plan: docs/superpowers/plans/2026-11-21-production-payout-blocks.md (project at /home/ubuntu/payout-blocks)
+Plan: docs/superpowers/plans/2026-11-21-production-payout-blocks.md (project at `<repo>`)
 Craft: commercial production (film, video and photo production houses)
 Path: B now (blocks with a badge), A later (purchase orders and invoice matching)
 

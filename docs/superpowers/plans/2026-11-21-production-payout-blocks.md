@@ -21,7 +21,7 @@
 - Badge check: `GET https://agent-registry-mcp.concordium.com/v1/badge-check/<agent id>`. Accept only when `badge_valid` is true, `network` is `testnet`, and `on_chain.status` is `Active`. Fail closed on any error.
 - Receipts come from contract events. The SQLite file is a cache.
 - Keys live in `.env` or a keystore file that git ignores. Never commit them.
-- Repository: `/home/ubuntu/payout-blocks`, git initialised in Task 0.
+- Repository: `<repo>`, git initialised in Task 0.
 
 ## Review Focus
 

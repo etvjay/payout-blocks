@@ -305,7 +305,7 @@ CLI: `tsx scripts/x402-sponsor-key.ts <address>`. It reads the seed from the key
 
 ## Where the Live Steps Run
 
-The worktree has no `app/data` or `app/keys` (both git-ignored), so the live steps set the existing overrides to the main tree's files: `DB_FILE` (`/home/ubuntu/payout-blocks/app/data/payout-blocks-v3.sqlite`) and `KEYSTORE_FILE` (`/home/ubuntu/payout-blocks/app/keys/testnet.keystore.json`). `X402_SPONSOR_KEY_FILE` points at `/home/ubuntu/payout-blocks/app/keys/x402-sponsor.key.json`. The deploy record is tracked, so the worktree copy serves.
+The worktree has no `app/data` or `app/keys` (both git-ignored), so the live steps set the existing overrides to the main tree's files: `DB_FILE` (`<repo>/app/data/payout-blocks-v3.sqlite`) and `KEYSTORE_FILE` (`<repo>/app/keys/testnet.keystore.json`). `X402_SPONSOR_KEY_FILE` points at `<repo>/app/keys/x402-sponsor.key.json`. The deploy record is tracked, so the worktree copy serves.
 
 Owner decision (9 Dec 2026): the branch stays unmerged until the live proof. Landing it (commit and merge) needs its own yes.
 

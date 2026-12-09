@@ -2,7 +2,7 @@
 
 Status: revised after the builder check and the owner's answers (22 Nov 2026). The owner chose full v3 (option A), and the recommended option for each of D1 to D3, on 22 Nov. Owner approved the doc on 22 Nov 2026. Nothing is built yet.
 Builds on: docs/superpowers/specs/2026-11-22-payout-blocks-v2-design.md. The v2 contract (testnet <13116,0>) stays deployed unchanged, because the v2 contract has no upgrade path. v3 is a new contract instance.
-Project: /home/ubuntu/payout-blocks
+Project: `<repo>`
 
 ## Intent and why
 

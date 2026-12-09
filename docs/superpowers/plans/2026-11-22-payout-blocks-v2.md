@@ -238,7 +238,7 @@ Cut lines, in order: 1) badge attestation (no key set, NOT_IMPLEMENTED); 2) deci
 
 **Interfaces:** Consumes Tasks 1 to 5. Produces the fixtures that Task 8 decodes. They are the cross-language proof of serial order.
 
-- [ ] **Step 1: Read the reference vectors.** Copy only cases whose meaning matches a rule here, and keep each source case id: `/home/ubuntu/nomos/primitives/ppa/vectors/v0.1.json`, `/home/ubuntu/nomosnear/primitives/ppa/vectors/payout-policy-v2.json`, `/home/ubuntu/nomosnear/primitives/ppa-adjudication-producer/vectors/v0.4.0.json`.
+- [ ] **Step 1: Read the reference vectors.** Copy only cases whose meaning matches a rule here, and keep each source case id: `<nomos>/primitives/ppa/vectors/v0.1.json`, `<nomosnear>/primitives/ppa/vectors/payout-policy-v2.json`, `<nomosnear>/primitives/ppa-adjudication-producer/vectors/v0.4.0.json`.
 - [ ] **Step 2: Write `v2-policy.json`:** the 12 (satisfied, verdict, confidence) combinations with expected outcome; one scenario per DenyReason with expected reason; boundary times (window 60_000 edge, cap 86_400_000 rollover, expiry 3_600_000, window bounds).
 - [ ] **Step 3: Write `vectors.rs`.** Replay each mapping row on a fresh harness (Accepted and Rejected are terminal). Replay each scenario and assert its reason.
 - [ ] **Step 4: Write fixtures.** `regenerate_fixtures` writes the files when `PAYOUT_WRITE_FIXTURES=1`. `fixtures_are_current` compares fresh serialization with the committed files.

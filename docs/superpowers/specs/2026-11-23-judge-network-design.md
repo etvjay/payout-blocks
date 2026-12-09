@@ -4,7 +4,7 @@ Status: approved as revised (23 Nov 2026), as the basis for the contract design 
 
 Builds on: docs/superpowers/specs/2026-11-22-payout-blocks-v3-design.md (v3 contract and judges). The phase 1 Business API (docs/superpowers/specs/2026-11-23-business-api-design.md) leaves judges out and comes first.
 
-Project: /home/ubuntu/payout-blocks
+Project: `<repo>`
 
 ## Intent and why
 

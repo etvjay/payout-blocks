@@ -4,7 +4,7 @@
 // With --send it makes the calls one at a time. Each call is printed and saved to the log as soon as it completes, so a stop part
 // way through still leaves a record. The key comes from NEBIUS_API_KEY or from the key file named by NEBIUS_KEY_FILE. The key is
 // never printed:
-//   NEBIUS_KEY_FILE=/home/ubuntu/payout-blocks/app/keys/nebius.key npx tsx scripts/nebius-synthetic.ts --send --log-dir=<dir>
+//   NEBIUS_KEY_FILE=<repo>/app/keys/nebius.key npx tsx scripts/nebius-synthetic.ts --send --log-dir=<dir>
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
