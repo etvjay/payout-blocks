@@ -37,7 +37,7 @@ The owner pays the fee for the release loop's calls as sponsored transactions. T
 ## Testnet deployment
 
 - Contract `<13128,0>` is the v3 contract. It was deployed on 23 Nov 2026 from module SHA-256 `75b3acc8…`. [Deploy transaction](https://ccdexplorer.io/testnet/transaction/c71e1d442662f859a24b13bee0c8dd6f2707f15c0fd9d063d31227a305426c72). The record is `deploy/testnet-v3.json`.
-- The v2 contract `<13116,0>` stays deployed and unchanged, because v2 has no upgrade path. The v1 contract `<13109,0>` still holds its stranded balance.
+- Earlier contracts stay deployed and unchanged, because they have no upgrade path: v2 `<13116,0>`, and v1 `<13109,0>`, which still holds its stranded balance.
 - The worker's badge is `JyP9VsLzkvyGx1Ti9UY4V` (token 1385), owned by the payee account `4MMcTyr…`. The registry reported it valid on testnet on 23 Nov 2026 (read only). See [live badge check](docs/live-badge-check.md).
 - The agent card is `deploy/agent-card.json`, and its hash is pinned on chain. If the hosted card changes, the hash stops matching, and the badge stops being valid.
 
