@@ -7,10 +7,7 @@ Path: B now (blocks with a badge), A later (purchase orders and invoice matching
 
 ## Problem
 
-Freelance crew and suppliers often wait for money after the work is done. Payment waits on client funds or on an approval chain nobody tracks. The evidence:
-
-- A Hong Kong study (Lingnan University, published 2 April 2024, 212 responses) found 62.3% had payment delays on their most recent job. This is not a UK figure.
-- Bectu's 2025 survey (over 5,500 responses across film, TV, theatre, live events, fashion and broadcasting) found 37% of freelancers say late payments hurt their cash flow or put them in debt. It covers production but is cross-sector.
+Freelance crew and suppliers often wait for money after the work is done. Payment waits on client funds or on an approval chain nobody tracks.
 
 ## Users
 

@@ -1,6 +1,6 @@
 # x402 paid record read
 
-Status (9 Dec 2026): built and tested offline on branch `x402-paid-read`, not merged. Testnet only. The live steps (L1 to L5) have not run. Each needs the owner's yes.
+Status (9 Dec 2026): merged into `payout-blocks` (merge `d5683a1`) and pushed. Built and tested offline: 415 tests, 411 pass, 4 skipped, 0 fail. The live steps ran on testnet on 9 Dec 2026: L1 to L4 (sponsor funded and key file written, facilitator and record server started, one paid read of block 4). L5 checked the sender signature in verify mode only, with no settlement. Testnet only.
 
 A payer pays 0.1 CCD to the owner account to read one block's record. The payment uses the x402 flow with Concordium's `exact` scheme. The sponsor account pays the transfer's energy, so the payer pays only the price.
 
@@ -22,7 +22,7 @@ The record holds the block's receipt, the metadata of the judgment that decided 
 | Payer | `npm run x402-read -- <blockId>` | The payee key, read from the keystore. |
 | Sponsor key writer | `npm run x402-sponsor-key -- <address>` | Reads the keystore seed and writes the key file. |
 
-## Start (live steps; each needs the owner's yes)
+## Runbook for the live steps (run on 9 Dec 2026; each step needed the owner's yes)
 
 1. **Fund the sponsor (L1).** Create credential 5 under the payout-blocks identity and fund it. The owner sets the amounts at the yes.
 
@@ -89,10 +89,10 @@ The record holds the block's receipt, the metadata of the judgment that decided 
 - A finalized transfer whose outcome this SDK cannot read answers 503 `payment_pending` and stays submitted. An operator must check it by hand.
 - The facilitator listens on loopback and checks no caller. Any process on this machine can call it, but it settles only a payment that the payer signed.
 - Blocks 0 to 2 have no receipts rows, so the route answers `record_not_found` for them.
-- Testnet only. The sponsor is credential 5 of the operator's own seed. That is a demo model. An outside payer would need a sponsor decision first (see the public-network design draft).
-- Sponsor energy: the 23 Nov spike paid 5.17 CCD of energy for one transfer. Measure it again at the first paid read.
-- The `NOT_FOUND` reply for an unknown transaction hash is modeled from a test fixture. The live check is step L4.
-- The sender-signature and preflight checks run only against the live chain. Step L5 checks them.
+- Testnet only. The sponsor is credential 5 of the operator's own seed. That is a demo model. An outside payer would need a sponsor decision first.
+- Sponsor energy: the 23 Nov spike paid 5.17 CCD of energy for one transfer. The L4 read on 9 Dec paid 6.245483 CCD. Energy on mainnet is not measured.
+- The `NOT_FOUND` reply for an unknown transaction hash is modeled from a test fixture. The live steps on 9 Dec did not reach it.
+- The sender-signature check ran only against the live chain. On 9 Dec, L5 (verify only, no settlement) refused a changed signature with `invalid_sender_signature`. A first L5 attempt returned a gateway fault (502) under the same label, so only the re-run counts. The preflight check has no separate live result.
 
 ## Facilitator API
 

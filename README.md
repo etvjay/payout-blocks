@@ -32,7 +32,7 @@ The owner pays the fee for the release loop's calls as sponsored transactions. T
 - The Verified by Concordium badge is checked in the Agent Registry on testnet. On accept, the server signs an attestation with a testnet verifier key, and the contract checks the signature.
 - Sponsored transactions: the owner pays the fee for the release loop's calls.
 - Receipts and the decisions page come from the contract's events.
-- An x402 payment on testnet. A spike paid one 0.1 CCD judge fee from the owner account to a judge account, with a sponsor paying the transaction (see [docs/x402-spike.md](docs/x402-spike.md)). The app does not charge that fee yet. The payout path does not use x402, because x402 pays accounts, not contracts.
+- An x402 payment on testnet. The record read (`GET /api/v1/records/<blockId>`) costs 0.1 CCD per read, paid with x402's `exact` scheme, with a sponsor paying the transfer's energy. One paid read of block 4 ran on 9 Dec 2026 (see [docs/x402-paid-read.md](docs/x402-paid-read.md)). An earlier spike paid one 0.1 CCD judge fee from the owner account to a judge account (see [docs/x402-spike.md](docs/x402-spike.md)). The app does not charge that judge fee yet. The payout path does not use x402, because x402 pays accounts, not contracts.
 
 ## Testnet deployment
 
@@ -100,7 +100,7 @@ The demo app holds the owner's test key and the verifier key. It signs the owner
 - [End-to-end testnet results](docs/e2e-results.md)
 - [Browser run on the live pages](docs/live-browser-run.md)
 - [Live chain check](docs/live-chain-check.md) and [live badge check](docs/live-badge-check.md)
-- [x402 judge-fee spike](docs/x402-spike.md) and [v3 module size and cost](docs/module-size-v3.md)
+- [x402 paid record read](docs/x402-paid-read.md), [x402 judge-fee spike](docs/x402-spike.md), and [v3 module size and cost](docs/module-size-v3.md)
 
 ## Licence
 

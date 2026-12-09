@@ -46,6 +46,7 @@ A payee needs a Concordium account, and the account needs an identity, before it
 - Testnet windows and decision times run from 60 seconds to 7 days. The defaults are 48 hours for the window and 72 hours for the decision.
 - Owner-paid testnet fees through 23 Nov 2026 were about 991 CCD of the 1,200 CCD approved. That covers the deploy, setup, smoke run, judge B registration, and the x402 spike. On 23 Nov 2026 the owner raised the cap to 1,400 CCD for the pause test and the judged runs (`OWNER_FEE_CAP_MICRO_CCD` in `app/src/spend.ts`).
 - Owner-paid testnet fees through 8 Dec 2026, after block D's release: 1,116.495970 CCD of the 1,400 CCD cap.
+- Owner-paid testnet fees through 8 Dec 2026, after block 5: 1,209.938659 CCD of the 1,400 CCD cap, so 190.061341 CCD is left. Block 5 added 29.964607 CCD (create), 28.987854 CCD (approve), and 34.490228 CCD (sponsored release). Check: 1,116.495970 + 29.964607 + 28.987854 + 34.490228 = 1,209.938659.
 
 ## v2 testnet build (22 Nov 2026, kept for the record)
 

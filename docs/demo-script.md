@@ -16,7 +16,7 @@ Current capture: the block 5 run on contract `<13128,0>` (v3), recorded 8 Dec 20
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 to 0:20 | Title, then the owner page | Freelancers often wait for pay after the work is done. A 2024 Hong Kong study of 212 video production workers found 62.3% had payment delays on their most recent job. Bectu's 2025 survey found 37% of freelancers say late pay hurt their cash flow or put them in debt. |
+| 0:00 to 0:20 | Title, then the owner page | Freelancers often wait for pay after the work is done. |
 | 0:20 to 0:50 | Owner page: create a block for the payee, 2 CCD, due in seven days | The owner funds the block on chain. The contract reserves the amount. |
 | 0:50 to 1:15 | Payee page: enter the agent's badge id, accept the block | The payee accepts only with the agent's badge. The server checks the badge in the registry first. |
 | 1:15 to 1:35 | Payee page: send the delivered file | The browser computes the file's SHA-256. The server checks the block, stores the file, and then sends the hash to the chain. |
