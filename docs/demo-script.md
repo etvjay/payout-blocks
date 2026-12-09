@@ -31,4 +31,4 @@ Current capture: the block 5 run on contract `<13128,0>` (v3), recorded 8 Dec 20
 - The final cut uses on-screen captions, not a voiceover. The Say column gives each caption's point. The explorer scene shows test amounts in euros, and its caption says so. The block 5 capture has no captions yet, so its on-screen text must add that.
 - Use the transaction hashes from the real runs, recorded in `docs/e2e-results.md`, `docs/live-browser-run.md` and `docs/demo-recording.md`.
 - Do not describe the identity as real, or the approval as signed by the owner's wallet.
-- Do not describe a judgment as a real judge's decision. Say which rulings a live model made, and call a ruling from the advisory fake model advisory. If the demo shows the judgment path, use the testnet review window of 60 seconds and say so on screen.
+- Do not describe a judgment as a real judge's decision. Say which rulings a live model made, and label a ruling from the advisory fake model as advisory. If the demo shows the judgment path, use the testnet review window of 60 seconds and say so on screen.

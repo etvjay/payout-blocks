@@ -25,7 +25,7 @@
 - API keys have two scopes, `attest` and `store`. Only SHA-256 hashes are stored, in `app/keys/api-keys.json` (git-ignored). No key can create, accept, deliver, approve, cancel, withdraw, or pause.
 - The SDK never sends a key to the server. The server never signs a chain call for an SDK caller. The demo pages keep server-side signing for demo accounts.
 - `sdk/` imports `app/src/tx.ts` and `app/src/encoding.ts`, has no `package.json`, and runs with the app's dependencies and test command. This is my call; the SDK is not published.
-- Live runs use `JUDGE_MODEL=gemini-4-hydrogen`. Offline tests use `app/scripts/judge-synthetic.ts`.
+- Live runs use the approved testnet judge model in `JUDGE_MODEL` (23 Nov: `gemini-4-hydrogen`; from 8 Dec 2026: DeepSeek V4.1 Flash on Nebius, see docs/go-live.md). Offline tests use `app/scripts/judge-synthetic.ts`.
 - No commit or push until the owner approves committing. Then commit at the end of each task.
 
 ## Review Focus
@@ -189,7 +189,7 @@ Each task ends with `npm test` passing in `app/` and `npx tsc -p tsconfig.json -
 - Test: `app/test/sdk.live.test.ts` (runs only with `LIVE_CHECKS=1`)
 
 - [ ] **Step 1: Plan run.** `npx tsx scripts/sdk-smoke.ts --plan` prints the calls, their bounds, and the owner total against the 1,400 CCD cap. It sends nothing.
-- [ ] **Step 2: Run with owner approval.** Create (owner SDK), accept (payee SDK, attestation from `/api/v1`), deliver (payee SDK, file through `/api/v1`), a judged ruling from the judge worker (`app/src/judge-main.ts`) with `JUDGE_MODEL=gemini-4-hydrogen`, and release (release SDK, owner-sponsored). Each call runs `assertWithinCap` first.
+- [ ] **Step 2: Run with owner approval.** Create (owner SDK), accept (payee SDK, attestation from `/api/v1`), deliver (payee SDK, file through `/api/v1`), a judged ruling from the judge worker (`app/src/judge-main.ts`) with the approved testnet judge model (`gemini-4-hydrogen` on 23 Nov; DeepSeek V4.1 Flash on Nebius from 8 Dec 2026), and release (release SDK, owner-sponsored). Each call runs `assertWithinCap` first.
 - [ ] **Step 3: Record results.** Each call's fee from the ledger, the owner total, and the payee total, in `docs/e2e-results.md`.
 
 ### Task 10: Regression and docs

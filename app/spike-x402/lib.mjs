@@ -1,8 +1,9 @@
 // THROWAWAY x402 spike helpers (Task 18). Testnet only. Reads the keystore; never prints keys.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as sdk from '@concordium/web-sdk';
 
-export const KEYSTORE = '/home/ubuntu/payout-blocks/app/keys/testnet.keystore.json';
+export const KEYSTORE = fileURLToPath(new URL('../keys/testnet.keystore.json', import.meta.url));
 export const GRPC = { host: 'grpc.testnet.concordium.com', port: 20000 };
 
 export function loadRoles() {

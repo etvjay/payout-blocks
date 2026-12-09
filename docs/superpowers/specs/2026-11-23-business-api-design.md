@@ -119,7 +119,7 @@ The owner chose C on 23 Nov. Its cost is a chain client in the SDK and transacti
 - The brief is posted after the create finalizes, as the app does today. If the post fails, the brief text is missing until the owner posts it again, and the judge cannot read it until then.
 - The owner guard counts owner fees, as today. A second guard counts payee fees against a cap of 500 CCD in app/src/spend.ts (about 23 blocks at 21 CCD each). That cap is my call, and the owner may change it.
 - The SDK takes a caller's signer as the keystore entry the app already reads (seed and credential number). It never logs the key.
-- Live runs use the judge worker with JUDGE_MODEL set to gemini-4-hydrogen, as decided on 23 Nov. Offline tests use the synthetic judge script (app/scripts/judge-synthetic.ts).
+- Live runs use the judge worker with JUDGE_MODEL set to the approved testnet model: gemini-4-hydrogen as decided on 23 Nov, and DeepSeek V4.1 Flash on Nebius from 8 Dec 2026 (see docs/go-live.md). Offline tests use the synthetic judge script (app/scripts/judge-synthetic.ts).
 
 ## Safety
 

@@ -27,7 +27,7 @@
   - G1: the network contract spec (Task 1).
   - G2: the deploy budget for the new contract (Task 8), then the deploy.
   - G3: each testnet chain write in Task 13, including the operator badge registrations for a panel of three.
-  - G4: content sent to a model provider. Live runs use synthetic content and `JUDGE_MODEL=gemini-4-hydrogen` only.
+  - G4: content sent to a model provider. Live runs use synthetic content and only the approved testnet judge model (`gemini-4-hydrogen` on 23 Nov; DeepSeek V4.1 Flash on Nebius from 8 Dec 2026).
 - Testnet only, with test CCD. Chain `ccd:4221332d34e1694168c2a0c0b3fd0f27`. Registry `<12802,0>`, entrypoint `CIS-8004.agentOf`, argument the token id as tag 8 plus 8 bytes little endian. Checked read-only on 23 Nov: the owner field matched the public check for tokens 1385 and 1283.
 - Bond: `BOND_MICRO_CCD = 100_000_000n`, posted from the judge's own account. A missed block slashes `SLASH_MICRO_CCD = 10_000_000n`. A judge whose bond falls below `POOL_EXIT_MICRO_CCD = 50_000_000n` leaves the pool. A judge may top up to `TOP_UP_TARGET_MICRO_CCD = 100_000_000n` and re-enter once its badge is Active.
 - A miss is a drawn judge (first or appeal panel) that gives no ruling on every judged clause of its block by the decision deadline. Undetermined rulings are not misses. Slashing needs a decision time of at least `SLASH_MIN_DECISION_MS = 600_000`.
