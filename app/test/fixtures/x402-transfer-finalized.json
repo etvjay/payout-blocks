@@ -1,0 +1,27 @@
+{
+  "status": "finalized",
+  "outcome": {
+    "blockHash": "f52e7dda19d96d2e96cb7b7b1d4edfe1ec663d411a0d8a67e7cc9bb57f47f323",
+    "summary": {
+      "index": "0",
+      "energyCost": {
+        "value": "635",
+        "__type": "ccd_energy"
+      },
+      "hash": "60ea97b4d61894ac93b36e3cc4e3085fd30decb770e4d065587af78429f67cb0",
+      "type": "accountTransaction",
+      "cost": "0",
+      "sender": "44Rt6Ck5ZtvHdDdjY3sH5kz2FbkxYrCWPmhaBMXY1pf9yrbegE",
+      "sponsor": {
+        "cost": "5173011",
+        "sponsor": "35edpyAXu6hAAA9fnHfenqbUnTbBE8YJGUWjQPgXxN44KP6WtP"
+      },
+      "transactionType": "transfer",
+      "transfer": {
+        "tag": "Transferred",
+        "amount": "100000",
+        "to": "3nECVr1DQDue9LMkuCpPPa7UdU332u5EyXS78g8VdRaRkC5Eyp"
+      }
+    }
+  }
+}
