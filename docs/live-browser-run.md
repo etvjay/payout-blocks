@@ -1,6 +1,6 @@
 # Browser runs on the live testnet pages
 
-This file covers two runs. The v1 run on `<13109,0>` comes first. The v2 run on `<13116,0>` is at the end, and it is the current result.
+This file covers two earlier runs. The v1 run on `<13109,0>` comes first. The v2 run on `<13116,0>` is at the end. The current v3 result is the block 5 run in [e2e-results.md](e2e-results.md).
 
 ## v1 run (22 Nov 2026, contract `<13109,0>`, block 4)
 

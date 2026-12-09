@@ -2,14 +2,14 @@
 
 Length: under three minutes. Testnet only. The demo says so on screen.
 
-Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no voiceover). It was recorded on 22 Nov 2026 on the v1 flow, so it does not show the v2 release rules. How it was recorded and cut: `docs/demo-recording.md`. A v2 recording still has to be made.
+Current capture: the block 5 run on contract `<13128,0>` (v3), recorded 8 Dec 2026. It is 52 seconds with no captions yet, and it shows the owner page, the payee page, and five CCDExplorer transaction pages. The file is not in the repo yet. The three-minute script below is not filmed on v3. The earlier 2:32 video, `docs/demo/payout-blocks-demo.mp4`, is the 22 Nov recording on the v1 flow, and it stays as the record of that run. How it was recorded and cut: `docs/demo-recording.md`.
 
 ## Before recording
 
 1. Start the app with `cd app && npm start`. Open the owner page and the payee page side by side.
 2. Check the agent's badge with `GET https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9VsLzkvyGx1Ti9UY4V`. It must show valid before recording.
 3. Have the CCDExplorer testnet link ready for the release transaction: `https://ccdexplorer.io/testnet/transaction/<hash>`.
-4. Use the v2 captures listed in `docs/live-browser-run.md` (`docs/screenshots/v2-live-*.png`, `v2-owner.png`, `v2-payee.png`, `v2-decisions.png`). Do not show the mocked captures.
+4. Use live captures only. The v2 captures listed in `docs/live-browser-run.md` (`docs/screenshots/v2-live-*.png`, `v2-owner.png`, `v2-payee.png`, `v2-decisions.png`) are the latest in the repo. The block 5 capture on v3 is not in the repo yet. Do not show the mocked captures.
 5. The receipts scene reads the app's cache. Before recording, check that `GET /receipts.csv` already lists the release you will show. A new cache starts at the chain tip, so it lists only releases made after it starts. Start the app before the release you show.
 
 ## Script
@@ -28,7 +28,7 @@ Final video: `docs/demo/payout-blocks-demo.mp4` (2:32, on-screen captions, no vo
 ## Notes
 
 - Confirm each button label and page text during recording. This script was written before the real run.
-- The final cut uses on-screen captions, not a voiceover. The Say column gives each caption's point. The explorer scene shows test amounts in euros, and its caption says so.
+- The final cut uses on-screen captions, not a voiceover. The Say column gives each caption's point. The explorer scene shows test amounts in euros, and its caption says so. The block 5 capture has no captions yet, so its on-screen text must add that.
 - Use the transaction hashes from the real runs, recorded in `docs/e2e-results.md`, `docs/live-browser-run.md` and `docs/demo-recording.md`.
 - Do not describe the identity as real, or the approval as signed by the owner's wallet.
 - Do not describe a judgment as a real judge's decision. Say which rulings a live model made, and call a ruling from the advisory fake model advisory. If the demo shows the judgment path, use the testnet review window of 60 seconds and say so on screen.

@@ -2,11 +2,17 @@
 
 The demo video is recorded on the live testnet pages. Every write is a real testnet transaction, and nothing on screen is mocked. The demo runs on testnet only: test CCD has no value, and the identities are testnet test identities. No real identity checks ran.
 
-## v2 status (22 Nov 2026)
+## Status (8 Dec 2026)
 
-- No v2 demo video is recorded yet. The video in `docs/demo/payout-blocks-demo.mp4` is the v1 recording, made on contract `<13109,0>`.
+- The current capture is the block 5 run on contract `<13128,0>` (v3), recorded 8 Dec 2026. It shows the owner page, the payee page, and five CCDExplorer transaction pages. It is 52 seconds with no captions yet, and it is not in the repo yet. The chain steps are in [e2e-results.md](e2e-results.md), under the heading "v3 demo run: block 5".
+- The three-minute script is not filmed on v3. A recording for it still needs these on screen: the note on which rulings a live model made (it replaced the advisory label on 8 Dec 2026), the testnet disclosure, a refusal with its reason, the receipts CSV, and the limits card. If the judgment path is shown, use the 60-second review window and say so on screen.
+- The explorer shows test amounts with a euro sign. The on-screen text must say that test CCD has no value.
+- Block 5 in the 22 Nov runs below is a different block from block 5 on `<13128,0>`.
+
+## Earlier notes (22 Nov 2026)
+
+- The video in `docs/demo/payout-blocks-demo.mp4` is the v1 recording, made on contract `<13109,0>`.
 - The v2 live browser run passed 11 of 11 checks on contract `<13116,0>` (block 7, approval path). See [live-browser-run.md](live-browser-run.md). The v2 screenshots are `docs/screenshots/v2-*.png`.
-- A v2 recording needs these on screen: the note on which rulings a live model made (it replaced the advisory label on 8 Dec 2026), the 60-second review window on testnet, the testnet disclosure, and the refusal reasons from [e2e-results.md](e2e-results.md) (DailyCap, Held, AdjudicatorRevoked).
 - Record it on the guarded server (C-1 fix). The owner, payee and decisions pages passed 9 of 9 checks there. See [e2e-results.md](e2e-results.md).
 
 ## Runs
