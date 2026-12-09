@@ -32,7 +32,7 @@ The record holds the block's receipt, the metadata of the judgment that decided 
    KEYSTORE_FILE=<keystore> X402_SPONSOR_KEY_FILE=<key file> npm run x402-sponsor-key -- <sponsor address>
    ```
 
-   The writer makes one read-only chain call. It refuses an existing file. It writes nothing unless the account lists credential 5's public key from this keystore. It prints the file path and the address only. The default key file is `app/keys/x402-sponsor.key.json`, which is git-ignored and must be mode 0600.
+   The writer makes one read-only chain call. It refuses an existing file. It writes nothing unless the account's credential at on-chain index 0 lists credential 5's public key from this keystore. It prints the file path and the address only. The default key file is `app/keys/x402-sponsor.key.json`, which is git-ignored and must be mode 0600.
 
 3. **Start the facilitator (L3).**
 

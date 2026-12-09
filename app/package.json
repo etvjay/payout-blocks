@@ -9,6 +9,7 @@
     "x402-facilitator": "tsx src/x402-facilitator-main.ts",
     "x402-read": "tsx scripts/x402-read.ts",
     "x402-sponsor-key": "tsx scripts/x402-sponsor-key.ts",
+    "x402-sponsor-account": "tsx scripts/x402-sponsor-account.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "test:live": "LIVE_CHECKS=1 node --import tsx --test test/*.live.test.ts"
   },

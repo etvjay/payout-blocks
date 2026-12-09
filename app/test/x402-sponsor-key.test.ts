@@ -52,18 +52,32 @@ test('the written file loads with loadSponsorKey', (t) => {
   assert.deepEqual(loadSponsorKey(file), content);
 });
 
-/** An account whose credential with this number is a normal credential holding one key. Only the fields the check reads. */
-function accountWith(credNumber: number, verifyKey: string): AccountInfo {
-  const credential = { v: 0, value: { type: 'normal', contents: { credentialPublicKeys: { keys: { 0: { schemeId: 'Ed25519', verifyKey } }, threshold: 1 } } } };
-  return { accountCredentials: { [credNumber]: credential } } as unknown as AccountInfo;
+/**
+ * An account as the chain lists it: one normal credential at on-chain index 0, with one key at key index 0. Every real account
+ * keeps its credential at index 0 whatever its HD credential number. Only the fields the check reads.
+ */
+function accountWith(verifyKey: string, credentialIndex = 0, keyIndex = 0): AccountInfo {
+  const credential = { v: 0, value: { type: 'normal', contents: { credentialPublicKeys: { keys: { [keyIndex]: { schemeId: 'Ed25519', verifyKey } }, threshold: 1 } } } };
+  return { accountCredentials: { [credentialIndex]: credential } } as unknown as AccountInfo;
 }
 
-test('the account must hold the derived key on that credential', () => {
+test('the account holds the key of credential 5 on its credential at index 0', () => {
   const key = publicKeyHexOf(SEED, 5);
-  const info = accountWith(5, key);
-  assert.equal(accountHoldsKey(info, 5, key), true);
-  assert.equal(accountHoldsKey(info, 4, key), false);
-  assert.equal(accountHoldsKey(info, 5, publicKeyHexOf(SEED, 4)), false);
+  assert.equal(accountHoldsKey(accountWith(key), key), true);
+});
+
+test('the account does not hold another credential key', () => {
+  assert.equal(accountHoldsKey(accountWith(publicKeyHexOf(SEED, 5)), publicKeyHexOf(SEED, 4)), false);
+});
+
+test('a key on a credential index other than 0 does not count', () => {
+  const key = publicKeyHexOf(SEED, 5);
+  assert.equal(accountHoldsKey(accountWith(key, 5), key), false);
+});
+
+test('a key on a key index other than 0 does not count', () => {
+  const key = publicKeyHexOf(SEED, 5);
+  assert.equal(accountHoldsKey(accountWith(key, 0, 1), key), false);
 });
 
 test('a malformed seed is refused without echoing it', () => {

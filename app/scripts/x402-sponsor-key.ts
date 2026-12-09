@@ -26,12 +26,15 @@ export function publicKeyHexOf(seedHex: string, credNumber: number): string {
   return walletOf(seedHex).getAccountPublicKey(0, 0, credNumber).toString('hex');
 }
 
-/** True when the account's credential with this number is a normal credential that lists the public key. */
-export function accountHoldsKey(info: sdk.AccountInfo, credNumber: number, publicKeyHex: string): boolean {
-  const credential = info.accountCredentials[credNumber];
+/**
+ * True when the account's credential at on-chain index 0 lists the public key at key index 0. Every real account keeps its
+ * credential at index 0 whatever its HD credential number, and the facilitator signs with credential 0, key 0.
+ */
+export function accountHoldsKey(info: sdk.AccountInfo, publicKeyHex: string): boolean {
+  const credential = info.accountCredentials[0];
   if (credential === undefined || credential.value.type !== 'normal') return false;
-  const wanted = publicKeyHex.toLowerCase();
-  return Object.values(credential.value.contents.credentialPublicKeys.keys).some((key) => key?.verifyKey.toLowerCase() === wanted);
+  const key = credential.value.contents.credentialPublicKeys.keys[0];
+  return key?.verifyKey.toLowerCase() === publicKeyHex.toLowerCase();
 }
 
 /** Writes the file with mode 0600 and refuses an existing file, so a key file is never replaced silently. */
@@ -57,8 +60,8 @@ async function main(): Promise<void> {
     if (isNotFound(error)) throw new Error(`account ${address} does not exist on testnet`);
     throw error;
   }
-  if (!accountHoldsKey(info, SPONSOR_CREDENTIAL, publicKeyHexOf(seedHex, SPONSOR_CREDENTIAL))) {
-    throw new Error(`account ${address} does not list credential ${SPONSOR_CREDENTIAL}'s key from this keystore; nothing written`);
+  if (!accountHoldsKey(info, publicKeyHexOf(seedHex, SPONSOR_CREDENTIAL))) {
+    throw new Error(`account ${address} does not hold credential ${SPONSOR_CREDENTIAL}'s key from this keystore at on-chain credential 0; nothing written`);
   }
   writeSponsorKeyFile(X402_SPONSOR_KEY_FILE, buildSponsorKeyFile(seedHex, SPONSOR_CREDENTIAL, address));
   console.log(`wrote sponsor key file ${X402_SPONSOR_KEY_FILE} for account ${address}`);
