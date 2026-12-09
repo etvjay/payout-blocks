@@ -1,0 +1,30 @@
+{
+  "status": "finalized",
+  "outcome": {
+    "blockHash": "3d4f9b8c90bcdd7349347b1574a487f6e1c6d59d7e9a5406ac4042e0795cbb27",
+    "summary": {
+      "index": "0",
+      "energyCost": {
+        "value": "583",
+        "__type": "ccd_energy"
+      },
+      "hash": "4611d088cf03524df428a486a54fa8f321a6db19639a01824fcf29840efcf46a",
+      "type": "accountTransaction",
+      "cost": "4680213",
+      "sender": "4MMcTyrPBboJ8r6jPg1uzZNZce5z7guj1xa1QdFuoweSwXUEa2",
+      "transactionType": "failed",
+      "failedTransactionType": "update",
+      "rejectReason": {
+        "tag": "RejectedReceive",
+        "contractAddress": {
+          "index": "13107",
+          "subindex": "0",
+          "__type": "ccd_contract_address"
+        },
+        "receiveName": "payout_spike.pay",
+        "rejectReason": -2,
+        "parameter": "51b8d6cb885991becec7e55b89db1ae3eed77d6bb0463c492f9134f00dd354e38096980000000000"
+      }
+    }
+  }
+}

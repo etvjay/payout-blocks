@@ -1,6 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { fileURLToPath } from 'node:url';
 import * as sdk from '@concordium/web-sdk';
+import { encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http';
 import { isOverdue } from './agent.ts';
 import { acceptanceAttestation } from './attestation.ts';
 import { boundToPayee, checkBadge } from './badge.ts';
@@ -29,6 +30,7 @@ import {
   sha256Hex,
   storeDelivery,
 } from './uploads.ts';
+import { recordHandler } from './x402/record.ts';
 
 // The owner and payee routes and the pages they serve. A call the contract refuses on policy comes back as 409 with the
 // reason. A payee's accept checks the agent's badge first, and the chain is asked only when the badge is valid. The
@@ -160,6 +162,30 @@ export function createApp(): Express {
   );
   app.use(express.json());
   app.use(express.static(PUBLIC_DIR));
+
+  // The paid record read. Without a payment the answer is 402 with the requirements in PAYMENT-REQUIRED. A settled payment
+  // answers 200 with the record and PAYMENT-RESPONSE.
+  app.get(
+    '/api/v1/records/:id',
+    route(async (req, res) => {
+      const id = blockIdOf(req, res);
+      if (id === undefined) return;
+      const answer = await recordHandler({
+        blockId: id,
+        signatureHeader: req.get('PAYMENT-SIGNATURE'),
+        requestUrl: `${req.protocol}://${req.get('host') ?? ''}${req.originalUrl}`,
+      });
+      if (answer.status === 200) {
+        res.set('PAYMENT-RESPONSE', encodePaymentResponseHeader(answer.paymentResponse));
+        res.status(200).json(answer.body);
+        return;
+      }
+      if (answer.status === 402 && answer.paymentRequired) {
+        res.set('PAYMENT-REQUIRED', encodePaymentRequiredHeader(answer.paymentRequired));
+      }
+      res.status(answer.status).json(answer.body);
+    }),
+  );
 
   app.get(
     '/state',

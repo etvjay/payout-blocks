@@ -8,6 +8,7 @@ import { DB_FILE } from './config.ts';
 // copy of the brief text and the delivery file records. The judgments table holds the only record of each model answer.
 // Back the file up before any reset.
 // The judge_calls table holds one row per model call, with its tokens and cost. The spend cap sums its last 24 hours.
+// The x402_payments table holds one row per paid read payment, keyed by sender and nonce, so each payment settles and serves once.
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS sync_state (name TEXT PRIMARY KEY, height INTEGER NOT NULL);
@@ -81,6 +82,19 @@ CREATE TABLE IF NOT EXISTS judge_calls (
   cost_source TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS judge_calls_by_time ON judge_calls (at);
+CREATE TABLE IF NOT EXISTS x402_payments (
+  key TEXT PRIMARY KEY,
+  block_id INTEGER NOT NULL,
+  sender TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  amount_micro_ccd TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  tx_hash TEXT,
+  reason TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 let connection: DatabaseSync | undefined;

@@ -70,6 +70,24 @@ export const JUDGE_SCAN_HEIGHTS = 60;
  */
 export const JUDGE_UPLOAD_GRACE_MS = 120_000;
 
+/** The paid record read, on testnet only. Each payment is a fixed amount in micro CCD, paid to the owner account (credential 0). */
+export const X402_PRICE_MICRO_CCD = '100000';
+export const X402_ASSET = 'CCD';
+/** How long a payment requirement stays valid, in seconds. */
+export const X402_MAX_TIMEOUT_SECONDS = 120;
+/** How long the facilitator waits for a submitted transfer to finalize, in milliseconds. */
+export const X402_FINALIZATION_WAIT_MS = 120_000;
+/** How long the record server waits for the facilitator to verify a payment, in milliseconds. */
+export const X402_VERIFY_TIMEOUT_MS = 20_000;
+/** How long the record server waits for the facilitator to settle a payment. It must exceed the finalization wait. */
+export const X402_SETTLE_TIMEOUT_MS = 150_000;
+/** The facilitator listens on loopback only. */
+export const X402_FACILITATOR_PORT = Number(process.env.X402_FACILITATOR_PORT ?? 3402);
+export const X402_FACILITATOR_URL = process.env.X402_FACILITATOR_URL ?? `http://127.0.0.1:${X402_FACILITATOR_PORT}`;
+/** The sponsor key file, read only by the facilitator. Git-ignored, mode 0600. Never commit it. */
+export const X402_SPONSOR_KEY_FILE =
+  process.env.X402_SPONSOR_KEY_FILE ?? fileURLToPath(new URL('../keys/x402-sponsor.key.json', import.meta.url));
+
 /**
  * The accounts the contract uses. The owner is the admin and the payee is the worker. judgeA and judgeB are the two
  * judges: the first ruling and the appeal ruling come from different ones. release sends release and settle.
